@@ -107,6 +107,7 @@ let ivWin = null;
 let recorder = null;   // gravador do PB_RECORD (recorder.js)
 const views = [];      // um WebContentsView por conta
 const afkSessions = new Map(); // uma rota e um relógio independentes por conta
+const prestigeTimers = new Map(); // mantém a rota de cada conta ativa mesmo com o painel oculto
 const themeKeys = [];  // chaves dos CSS inseridos em cada painel, para trocar sem recarregar
 const MAX_ACCOUNTS = 4;
 let state = {
@@ -356,9 +357,13 @@ function createView(slot) {
   // nesses casos o painel continua o mesmo e o AFK segue.
   wc.on('did-start-navigation', e => {
     if (!e.isMainFrame || e.isSameDocument) return;
+    stopPrestigePoll(slot);
     if (afkSessions.has(slot)) stopAfk(slot, 'Painel recarregado; modo AFK encerrado.');
   });
-  wc.on('render-process-gone', () => { if (afkSessions.has(slot)) stopAfk(slot, 'Painel interrompido; modo AFK encerrado.'); });
+  wc.on('render-process-gone', () => {
+    stopPrestigePoll(slot);
+    if (afkSessions.has(slot)) stopAfk(slot, 'Painel interrompido; modo AFK encerrado.');
+  });
 
   // Últimos erros do console de cada conta (só do jogo), para o registro da tela "algo travou" (pb:game-crashed).
   wc.on('console-message', e => {
@@ -411,6 +416,7 @@ ipcMain.on('pb:add-account', e => {
 function closeAccount(slot) {
   const i = indexOfSlot(slot);
   if (i < 0 || views.length <= 1) return;
+  stopPrestigePoll(slot);
   stopAfk(slot, '', true);
   const [view] = views.splice(i, 1);
   state.accountSlots.splice(i, 1);
@@ -454,6 +460,29 @@ ipcMain.on('pb:account-menu', (e, slot) => {
 const LOGIN_PATH = i => path.join(app.getPath('userData'), `sessao-conta${i + 1}.bin`);
 const viewIndex = e => views.findIndex(v => v.webContents.id === e.sender.id);
 const viewSlot = e => slotAt(viewIndex(e));
+function stopPrestigePoll(slot) {
+  const timer = prestigeTimers.get(slot);
+  if (timer) clearInterval(timer.poll);
+  prestigeTimers.delete(slot);
+}
+function startPrestigePoll(slot) {
+  if (prestigeTimers.has(slot)) return;
+  const timer = { busy: false, poll: null };
+  timer.poll = setInterval(() => {
+    if (timer.busy || prestigeTimers.get(slot) !== timer) return;
+    const wc = views[indexOfSlot(slot)]?.webContents;
+    if (!wc || wc.isDestroyed()) { stopPrestigePoll(slot); return; }
+    timer.busy = true;
+    wc.executeJavaScript('window.__pbPrestigeTick?.()').catch(() => {}).finally(() => { timer.busy = false; });
+  }, 1000);
+  prestigeTimers.set(slot, timer);
+}
+ipcMain.on('pb:prestige-active', (e, active) => {
+  const slot = viewSlot(e);
+  if (slot === undefined) return;
+  if (active === true) startPrestigePoll(slot);
+  else stopPrestigePoll(slot);
+});
 // Registro do login (restaurar sessão, sessão vencida, login salvo) em debug/login.log, sempre ligado: só eventos e nomes
 // de chaves, nunca valores (tokens, usuário, senha). Com PB_DEBUG=1 também sai no terminal. Fica no máximo ~512 KB.
 function loginLog(i, msg) {

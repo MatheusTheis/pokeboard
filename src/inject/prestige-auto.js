@@ -13,7 +13,7 @@
   const trainerLevel = () => +(document.querySelector('.phud-tloc')?.textContent || '').match(/\d+/)?.[0] || 0;
   const title = () => document.querySelector('.prof-window .prof-hname')?.textContent || '';
   const rank = () => data(PROF)?.nextStep;
-  let running = false, busy = false, target = null, lastFlash = '', lastKills = null;
+  let running = false, busy = false, target = null, lastFlash = '', flashNode = null, flashObserver = null, lastKills = null;
   let speciesStart = 0, extraKills = Object.create(null), caughtThisRun = new Set();
   let expectedUntil = 0;
   let lastSavedKey = '', lastSavedAt = 0;
@@ -22,6 +22,10 @@
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch {}
   const areaLevel = { kanto: 0, outland: 150, orre: 500, nightmare: 2000 };
+  const announce = () => {
+    document.documentElement.dataset.pbPrestigeActive = running ? 'true' : 'false';
+    window.dispatchEvent(new Event('pb:prestige-active'));
+  };
 
   const button = document.createElement('button');
   button.id = 'pb-prestige-auto';
@@ -70,6 +74,7 @@
   }
   function stop(message = 'Parado.') {
     running = false; busy = false; target = null; lastKills = null;
+    announce();
     expectedUntil = 0; saved = null;
     lastSavedKey = ''; lastSavedAt = 0;
     try { localStorage.removeItem(SAVE_KEY); } catch {}
@@ -87,8 +92,9 @@
   }
   function start(resume = null) {
     running = true;
+    announce();
     target = null; extraKills = Object.create(null); caughtThisRun.clear();
-    lastFlash = document.querySelector('.cap-flash')?.textContent.trim() || '';
+    watchFlash(true);
     speciesStart = +resume?.speciesStart || +rank()?.species?.have || 0;
     if (resume) {
       caughtThisRun = new Set((resume.caught || []).filter(Number.isInteger).slice(0, 1000));
@@ -194,9 +200,9 @@
     const n = +(card?.querySelector('b')?.textContent || '').replace(/\D/g, '');
     return Number.isFinite(n) ? n : null;
   }
-  function capture() {
+  function capture(force = false) {
     const flash = document.querySelector('.cap-flash')?.textContent.trim() || '';
-    if (flash === lastFlash) return;
+    if (!force && flash === lastFlash) return;
     lastFlash = flash;
     if (!running || target?.kind !== 'catch' || !/^🎉/.test(flash) || !/capturad/i.test(flash)) return;
     const form = norm(target.h.name), base = norm(data(CREATURES)?.creatures.find(c => c.pokeId === target.id)?.name);
@@ -207,6 +213,18 @@
     target = null;
     paint();
     setTimeout(advance, 1000);
+  }
+  function watchFlash(baseline = false) {
+    const node = document.querySelector('.cap-flash');
+    if (node === flashNode) { if (baseline) lastFlash = node?.textContent.trim() || ''; return; }
+    flashObserver?.disconnect();
+    flashNode = node;
+    if (baseline) lastFlash = node?.textContent.trim() || '';
+    else capture(true); // React pode trocar o nó com o mesmo texto entre dois ticks.
+    if (node && typeof MutationObserver === 'function') {
+      flashObserver = new MutationObserver(() => capture(true));
+      flashObserver.observe(node, { childList: true, characterData: true, subtree: true });
+    }
   }
   function countKills() {
     if (!running || target?.kind !== 'kills' || currentHunt() !== norm(target.h.name)) return;
@@ -253,17 +271,11 @@
     saved = null;
     start(resume);
   }
-  setInterval(() => {
+  function tick() {
     if (autoDexPending && !autoDexWindow && Date.now() - autoDexPending > 5000) autoDexPending = 0;
     if (autoDexPending) closeAutoDex();
     const game = document.querySelector('.game-root');
-    const analyzer = game?.querySelector('.ha-window .ha-body');
-    const host = analyzer || game;
-    if (host && panel.parentNode !== host) {
-      if (analyzer) host.prepend(panel);
-      else host.append(panel);
-    }
-    panel.toggleAttribute('data-pb-in-analyzer', !!analyzer);
+    if (game && panel.parentNode !== game) game.append(panel);
     const task = document.querySelector('.prof-window .prof-task');
     if (task && /treinador de prest[ií]gio/i.test(title())) {
       const head = task.querySelector('.prof-task-h');
@@ -272,8 +284,12 @@
     if (!running) { restore(); return; }
     checkHunt();
     if (!running) return;
+    watchFlash();
     capture();
     countKills();
     if (!target && !busy) advance();
-  }, 500);
+  }
+  // O processo principal chama o mesmo tick para cada conta ativa quando o Chromium oculta seu painel.
+  window.__pbPrestigeTick = tick;
+  setInterval(tick, 500);
 })();

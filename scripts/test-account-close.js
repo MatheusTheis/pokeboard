@@ -8,7 +8,7 @@ const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'main.js'), 'ut
 const start = source.indexOf("ipcMain.on('pb:add-account'");
 const end = source.indexOf('// Sessão salva por conta', start);
 assert.ok(start >= 0 && end > start);
-const handlers = {}, removed = [], closed = [], stopped = [];
+const handlers = {}, removed = [], closed = [], stopped = [], prestigeStopped = [];
 let template, response = 0, saves = 0, layouts = 0, lastFocused = 2;
 const forgot = [], credFiles = new Set(), removedFiles = [];
 const makeView = slot => ({ slot, webContents: { close() { closed.push(slot); } } });
@@ -26,6 +26,7 @@ const ctx = vm.createContext({
   indexOfSlot: slot => state.accountSlots.indexOf(slot), createView: makeView,
   fs: { existsSync: p => credFiles.has(p), rmSync(p) { removedFiles.push(p); credFiles.delete(p); } },
   CRED_PATH: slot => `cred-${slot}`, forgetLogin(slot) { forgot.push(slot); },
+  stopPrestigePoll(slot) { prestigeStopped.push(slot); },
   stopAfk(slot, message, preserve) { stopped.push({ slot, preserve }); }, saveState() { saves++; }, layout() { layouts++; },
 });
 Object.defineProperty(ctx, 'lastFocused', { get: () => lastFocused, set: v => { lastFocused = v; } });
@@ -53,6 +54,7 @@ vm.runInContext(source.slice(start, end), ctx);
   assert.deepEqual(views.map(v => v.slot), [0, 2]);
   assert.deepEqual(removed, [1]); assert.deepEqual(closed, [1]);
   assert.deepEqual(stopped, [{ slot: 1, preserve: true }], 'pausa só a aba fechada e guarda sua rota');
+  assert.deepEqual(prestigeStopped, [1], 'encerra apenas o relógio de Prestígio da aba fechada');
   assert.equal(state.focus, 1); assert.equal(lastFocused, 1);
   assert.equal(loginRestored.has(1), false, 'permite restaurar o login ao reabrir');
   handlers['pb:add-account']({ sender: win.webContents });

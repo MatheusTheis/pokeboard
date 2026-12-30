@@ -8,12 +8,20 @@ const listeners = {};
 const elements = {};
 let tick, place = 'Cidade', flash = '', kills = 0, professionOpen = true, viaCity = false;
 let dexWindow = null, dexOpens = 0, dexCloses = 0;
+const flashElement = { get textContent() { return flash; } };
+const flashObservers = [];
+class MutationObserver {
+  constructor(fn) { this.fn = fn; flashObservers.push(this); }
+  observe() {}
+  disconnect() {}
+}
 const trips = [];
 const head = { after(...nodes) { for (const n of nodes) { n.parentNode = task; task[n.id] = n; } } };
 const task = { querySelector: q => q === '.prof-task-h' ? head : null };
 const game = { querySelector() { return null; }, append(node) { node.parentNode = game; if (node.id === 'pb-prestige-panel') game.panel = node; } };
 const card = { querySelector: q => ({ small: { textContent: 'Derrotados' }, b: { textContent: String(kills) } })[q] };
 const document = {
+  documentElement: { dataset: {} },
   createElement() {
     const children = new Map();
     const el = { attrs: {}, addEventListener(type, fn) { el[type] = fn; },
@@ -30,7 +38,7 @@ const document = {
     if (q === '.prof-window .prof-task') return professionOpen ? task : null;
     if (q === '.prof-window .prof-hname') return { textContent: 'Treinador de Prestígio' };
     if (q === '.phud-tloc') return { textContent: `Nível 150 · ${place}` };
-    if (q === '.cap-flash') return { textContent: flash };
+    if (q === '.cap-flash') return flashElement;
     if (q === '.dex-window') return dexWindow;
     if (q === '.dock-btn[data-guide="dock-pokedex"]') return { click() {
       dexOpens++;
@@ -64,11 +72,13 @@ const window = {
     },
   },
   addEventListener(type, fn) { listeners[type] = fn; },
+  dispatchEvent(event) { listeners[event.type]?.(event); },
 };
 const saved = new Map();
 const localStorage = { getItem: k => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, v), removeItem: k => saved.delete(k) };
 const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'inject', 'prestige-auto.js'), 'utf8');
-vm.runInNewContext(source, { window, document, localStorage, fetch: () => {}, setTimeout, setInterval: fn => { tick = fn; } });
+const context = () => ({ window, document, localStorage, MutationObserver, Event: class { constructor(type) { this.type = type; } }, fetch: () => {}, setTimeout, setInterval: fn => { tick = fn; } });
+vm.runInNewContext(source, context());
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 (async () => {
@@ -96,10 +106,11 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   assert.equal(game.panel.hidden, false, 'progresso aparece fora da janela de profissões');
   assert.match(game.panel.querySelector('.pb-prestige-count').textContent, /Faltam 2 espécies/);
   assert.equal(JSON.parse(saved.get('pb:prestige:auto:v1')).hunt, 'Alpha');
-  flash = ''; tick();
   viaCity = true;
-  flash = '🎉 Alpha capturado com Poké Ball!'; tick(); await wait(0); tick(); await wait(1100);
+  // Mesmo aviso de captura, sem um tick durante o intervalo vazio: a mutação ainda deve avançar a fila.
+  flashObservers.at(-1).fn([]); await wait(0); tick(); await wait(1100);
   assert.deepEqual(trips, ['Alpha', 'Beta']);
+  assert.equal(game.panel.parentNode, game, 'o card de Prestígio fica fora do Hunt Analyzer');
   assert.equal(button.getAttribute('aria-pressed'), 'true', 'área intermediária da viagem não para a automação');
   viaCity = false;
   assert.equal(dexOpens, 1, 'troca de hunt com a Pokédex fechada');
@@ -115,12 +126,12 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const previous = JSON.stringify({ hunt: 'Alpha', kind: 'catch', type: '', at: Date.now() });
   saved.set('pb:prestige:auto:v1', previous);
   place = 'Alpha'; window.__pbPrestigeAuto = false;
-  vm.runInNewContext(source, { window, document, localStorage, fetch: () => {}, setTimeout, setInterval: fn => { tick = fn; } });
+  vm.runInNewContext(source, context());
   tick(); await wait(0);
   assert.equal(game.panel.hidden, false, 'retoma se ainda estiver na mesma hunt');
   saved.set('pb:prestige:auto:v1', previous);
   place = 'Cidade'; window.__pbPrestigeAuto = false;
-  vm.runInNewContext(source, { window, document, localStorage, fetch: () => {}, setTimeout, setInterval: fn => { tick = fn; } });
+  vm.runInNewContext(source, context());
   tick();
   assert.equal(game.panel.hidden, true, 'não retoma em outra localização');
   assert.equal(saved.has('pb:prestige:auto:v1'), false);

@@ -172,6 +172,9 @@ ipcRenderer.on('pb:afk-pause', () => window.dispatchEvent(new Event('pb:afk-paus
 window.addEventListener('pb:afk-start', () => {
   try { ipcRenderer.send('pb:afk-start', JSON.parse(document.documentElement.dataset.pbAfkStart || '{}')); } catch {}
 });
+window.addEventListener('pb:prestige-active', () => {
+  ipcRenderer.send('pb:prestige-active', document.documentElement.dataset.pbPrestigeActive === 'true');
+});
 window.addEventListener('pb:afk-status', () => ipcRenderer.send('pb:afk-status', document.documentElement.dataset.pbAfkStatus || ''));
 window.addEventListener('pb:afk-done', () => ipcRenderer.send('pb:afk-done', document.documentElement.dataset.pbAfkDone || ''));
 window.addEventListener('pb:route-piw', () => {
