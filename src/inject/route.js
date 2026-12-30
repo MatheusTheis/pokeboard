@@ -111,7 +111,7 @@
     return { start, L, T, trainer, ranges: merged, fromMap: !!markers };
   }
 
-  // ---------- sprites colhidos pela Pokédex+ (IndexedDB "pokeboard", store "sprites", chave = pokeId da espécie) ----------
+  // ---------- sprites colhidos da Pokédex (IndexedDB "pokeboard", store "sprites", chave = pokeId da espécie) ----------
   let spriteDb = null;
   function sprites() {
     return spriteDb || (spriteDb = new Promise(res => {

@@ -26,7 +26,7 @@ function outlinePage() {
     return t.length > 40 ? t.slice(0, 40) + '…' : t;
   };
   const walk = (el, depth) => {
-    if (lines.length > 5000 || SKIP.has(el.tagName) || el.id === 'pbx' || el.id === 'pbx-fab') return;
+    if (lines.length > 5000 || SKIP.has(el.tagName)) return;
     const cs = getComputedStyle(el);
     if (cs.display === 'none') return;
     const r = el.getBoundingClientRect();

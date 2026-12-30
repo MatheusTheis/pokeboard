@@ -1,4 +1,4 @@
-// Observa (só leitura) as respostas JSON que o jogo já busca, para a Pokédex+ e o gravador reaproveitarem.
+// Observa (só leitura) as respostas JSON que o jogo já busca, para os extras da Pokédex e o gravador reaproveitarem.
 // Necessário porque a API exige um token que o jogo envia no cabeçalho: assim não precisamos dele.
 (() => {
   if (window.__pbHook) return;

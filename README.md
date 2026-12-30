@@ -54,7 +54,6 @@ O PokeBoard é um app desktop (Electron) que abre até 4 contas do jogo lado a l
 | **Ficha do Pokémon** | Card com tipos, raridade, hunt, evolução, situação na sua Pokédex e estatísticas base. |
 | **HUD minimalista** | ▴/▾ no cartão do jogador recolhe o time e deixa só o Pokémon ativo. |
 | **Pokédex do jogo** | "Bloqueados" e "Desbloqueados" filtram a grade; o ✓ no canto de "Bloqueados" esconde os já capturados. Ordem por nível da hunt, com nível e área em cada card; a espécie com mais de uma hunt (Blastoise Nv 80 em Kanto, Brave Blastoise Nv 150 em Outland) aparece uma vez por hunt, e todas abrem a mesma ficha (abates e capturas contam juntos). Botão direito num card: escolher uma hunt da espécie e viajar até ela. Capturou com a Pokédex aberta: ela se atualiza sem fechar. |
-| **Pokédex+** | Pokédex com filtros e ordenação (`Alt+P`), usando os sprites que o próprio jogo desenha. |
 | **Tema próprio** | `theme/theme.css` é aplicado por cima de tudo e recarrega ao salvar. |
 
 <div align="center">
@@ -99,7 +98,6 @@ Fechar a janela (X) não fecha o PokeBoard: ele fica na bandeja do Windows, pert
 | `Ctrl+1`, `Ctrl+2`… | Amplia uma conta (modo Foco) |
 | `Ctrl+0` | Volta à tela dividida |
 | `Ctrl` + roda, `Ctrl+=`, `Ctrl+-` | Zoom do painel (5% por vez) |
-| `Alt+P` | Abre e fecha a Pokédex+ |
 | Duplo clique no nome da conta | Renomeia |
 
 ### Pokeidle.io
@@ -119,7 +117,7 @@ Nada é automatizado nesse jogo: os termos dele proíbem programas de fora que j
 
 ### Visual PokeBoard ou original
 
-O botão **Original**, na barra vermelha ao lado do ↻, mostra o jogo com o design dele: desliga o visual PokeBoard e os controles nossos dentro do jogo (✎, Mercado · Mark, ▴/▾, filtros do mapa e do mercado, Máx da Loja do Mark, extras da Pokédex, ficha). Clique de novo para voltar. A troca é na hora, sem recarregar o jogo, e fica salva. O board (contas, zoom, login), a ordem da barra de telas, o seu `theme.css` e a Pokédex+ continuam.
+O botão **Original**, na barra vermelha ao lado do ↻, mostra o jogo com o design dele: desliga o visual PokeBoard e os controles nossos dentro do jogo (✎, Mercado · Mark, ▴/▾, filtros do mapa e do mercado, Máx da Loja do Mark, extras da Pokédex, ficha). Clique de novo para voltar. A troca é na hora, sem recarregar o jogo, e fica salva. O board (contas, zoom, login), a ordem da barra de telas e o seu `theme.css` continuam.
 
 ### Memória e desempenho
 
@@ -201,7 +199,8 @@ src/inject/dock-editor.js   ✎ para reordenar a barra de telas
 src/inject/hud-plus.js      HUD minimalista
 src/inject/capture-log-plus.js  ✨ Shiny / IV↓ / Rar↓ no log de capturas
 src/inject/auto-ball.js         troca a bola do Auto-Catch normal ao esgotar o estoque
-src/inject/pokedex-plus.js  Pokédex+ e extras da Pokédex do jogo (filtros, ordem por hunt, viajar)
+src/inject/pokedex-game.js  extras da Pokédex do jogo (filtros, ordem por hunt, viajar)
+src/inject/dex-sprites.js   cache local dos sprites da Pokédex do jogo
 src/recorder.js             gravador de estudo do jogo (PB_RECORD=1)
 theme/theme.css             o seu tema, aplicado por último
 docs/design-system.md       o design system PokeBoard Retro

@@ -1859,7 +1859,7 @@
 #pb-route-overlay[data-mode="safe"] .pb-route-hunt:is([data-kind="safe"], [data-kind="both"]),
 #pb-route-overlay[data-mode="dmg"] .pb-route-hunt:is([data-kind="dmg"], [data-kind="both"]) { background: var(--pb-surface); box-shadow: inset 3px 0 var(--pb-pika-yellow); }
 
-/* ---------- Pokédex: menu "Viajar para a hunt" (botão direito num card) e aviso (pokedex-plus.js) ---------- */
+/* ---------- Pokédex: menu "Viajar para a hunt" (botão direito num card) e aviso (pokedex-game.js) ---------- */
 #pb-dex-menu {
   position: fixed;
   z-index: 2147483000;

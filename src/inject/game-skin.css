@@ -571,11 +571,11 @@ html[data-pb-chat-hidden] .game-root .chat-box { display: none !important; }
 .game-root .dex-window .dex-typef:focus,
 .game-root .dex-window #pb-dex-sort:focus { outline: none; box-shadow: var(--pb-frame-focus), var(--pb-shadow-bevel) !important; }
 .game-root .dex-window :is(.dex-typef, #pb-dex-sort) option { background: var(--pb-surface) !important; color: var(--pb-ink) !important; }
-/* Ordem por nível da hunt (pokedex-plus.js), ao lado do filtro de tipo: a busca encolhe para caber. */
+/* Ordem por nível da hunt (pokedex-game.js), ao lado do filtro de tipo: a busca encolhe para caber. */
 .game-root .dex-window .dex-search { min-width: 0 !important; }
 .game-root .dex-window #pb-dex-sort { flex: none; padding: 0 8px; cursor: pointer; }
 
-/* ---------- Pokédex: extras do PokeBoard (pokedex-plus.js) ----------
+/* ---------- Pokédex: extras do PokeBoard (pokedex-game.js) ----------
    "Bloqueados" e "Desbloqueados" filtram como os contadores do jogo; na ordem por hunt, o nível (e a área) da hunt
    aparece embaixo do nome, e as outras formas da espécie (data-pb-clone) ganham o nome em amarelo. */
 .game-root .dex-window .dex-strip .stk-stat[data-pb-dexf] { cursor: pointer; }

@@ -1,7 +1,7 @@
 // Card de informação do PokeBoard: um modal pequeno com a ficha de um Pokémon (ou de um item).
 // Usado pelo Histórico do Mercado (market-plus.js) e pelo "Derrotados" do Hunt Analyzer (game-layout.js) quando a
 // Pokédex do jogo não mostra a espécie.
-// Só junta dados que o jogo já baixou (creatures.json, /api/game/pokedex) e os sprites colhidos pela Pokédex+.
+// Só junta dados que o jogo já baixou (creatures.json, /api/game/pokedex) e os sprites colhidos da Pokédex.
 // Uso: window.__pbCard.open({ id | name, inst?: {...dados do anúncio...}, sale?: {...}, icon?, title? })
 (() => {
   if (window.__pbCard) return;
@@ -29,7 +29,7 @@
     return list.find(c => norm(c.name) === n) || null;
   }
   const dexEntry = id => cache(POKEDEX)?.species?.find(s => s.id === id) || null;
-  // Sprite colhido pela Pokédex+ (IndexedDB "pokeboard", store "sprites", chave = pokeId).
+  // Sprite colhido da Pokédex (IndexedDB "pokeboard", store "sprites", chave = pokeId).
   function sprite(id) {
     return new Promise(res => {
       try {
@@ -126,7 +126,7 @@
     overlay.hidden = false;
     overlay.querySelector('.pbc-x').focus();
 
-    // Sprite: o ícone do próprio jogo (se veio) ou o colhido pela Pokédex+, em escala inteira.
+    // Sprite: o ícone do próprio jogo (se veio) ou o colhido da Pokédex, em escala inteira.
     if (!q.icon && id) {
       const s = await sprite(id);
       const box = screen.querySelector('.pbc-sprite-img');

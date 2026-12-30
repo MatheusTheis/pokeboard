@@ -1,6 +1,6 @@
 // Roda em cada painel do jogo antes dos scripts da página.
 // Injeta no contexto da página: (1) o hook que observa os dados que o próprio jogo já carrega
-// e (2) a Pokédex+. Nenhum dos dois clica em nada nem envia ações ao jogo.
+// e (2) os extras da Pokédex do jogo.
 const { ipcRenderer, webFrame } = require('electron');
 
 // Origem do jogo (o main informa; com PB_GAME_URL é a do jogo falso dos testes). Main antigo, sem o canal: o jogo.
@@ -224,7 +224,7 @@ for (const name of ['hook', 'fps']) {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-  for (const name of ['card', 'layout', 'market', 'dock', 'hud', 'clog', 'map', 'pokedex', 'route', 'prestige', 'chat', 'activity', 'autoBall', 'breeding', 'marketHist', 'dailyKill', 'battleView', 'bagAlert', 'lastHunt', 'marketSales', 'qualityIv', 'teamEvo', 'dailyPulse', 'marketLog', 'invasionAlert']) {
+  for (const name of ['card', 'layout', 'market', 'dock', 'hud', 'clog', 'map', 'pokedex', 'dexSprites', 'route', 'prestige', 'chat', 'activity', 'autoBall', 'breeding', 'marketHist', 'dailyKill', 'battleView', 'bagAlert', 'lastHunt', 'marketSales', 'qualityIv', 'teamEvo', 'dailyPulse', 'marketLog', 'invasionAlert']) {
     const src = ipcRenderer.sendSync('pb:inject-source', name);
     if (src) webFrame.executeJavaScript(src).catch(e => console.error(`[PokeBoard] ${name}`, e));
   }

@@ -53,7 +53,8 @@ const PANEL_CSS = [
 const INJECT = {
   hook: path.join(__dirname, 'inject', 'hook.js'),
   fps: path.join(__dirname, 'inject', 'fps.js'),
-  pokedex: path.join(__dirname, 'inject', 'pokedex-plus.js'),
+  pokedex: path.join(__dirname, 'inject', 'pokedex-game.js'),
+  dexSprites: path.join(__dirname, 'inject', 'dex-sprites.js'),
   layout: path.join(__dirname, 'inject', 'game-layout.js'),
   market: path.join(__dirname, 'inject', 'market-plus.js'),
   dock: path.join(__dirname, 'inject', 'dock-editor.js'),
