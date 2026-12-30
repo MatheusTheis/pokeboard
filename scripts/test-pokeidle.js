@@ -46,3 +46,36 @@ const at = (phase, nick) => ({ phase, nick });
 assert.deepEqual(S.repeated([[0, at('jogando', 'Ash')], [1, null], [3, at('tomada', 'ash')]]), [0, 3]);
 assert.equal(S.repeated([[0, at('login', 'Ash')], [1, at('jogando', 'Ash')]]), null);
 console.log('ok área Pokeidle.io: estado, telas, encaixe, som, economia e situação');
+
+// ---------- visual retrô ----------
+{
+  const R = require('../src/pokeidle/retro');
+  assert.strictEqual(new Set(R.SCREENS.map(([id]) => id)).size, R.SCREENS.length, 'ids de tela repetidos');
+  const all = R.buildCss();
+  assert(!/\bRETRO\b/.test(all.replace(/\/\*[\s\S]*?\*\//g, '')), 'sobrou marcador RETRO');
+  for (const [id, , sel] of R.SCREENS) {
+    const first = sel.split(', ')[0], css = R.buildCss([id, 'outras']).replace(/\/\*[\s\S]*?\*\//g, '');
+    assert(all.includes(first), `${id}: não entra com tudo ligado`);
+    if (id !== 'outras') assert(!css.includes(`:is(${first}`) && !css.includes(` ${first},`), `${id}: o visual retrô continua com a tela desligada`);
+  }
+  // O fundo é o <body>: se entrasse na lista geral, as cores dele desceriam para as telas desligadas.
+  assert(!/:is\([^)]*\bbody\b[^)]*,/.test(all.replace(/:is\(body, #pb-retro\)/g, '')));
+  assert.strictEqual(R.buildCss(R.SCREENS.map(([id]) => id)), '');
+  assert.throws(() => R.buildCss([], 'RETRO(naoexiste) { color: red }'));
+  assert(R.fontScript().includes('PB Pixelify'));
+  // O texto do tema passa de 4,5:1 nos fundos em que aparece (docs/design-system.md).
+  const lum = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(c => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const v = n => new RegExp(`--${n}: (#[0-9A-F]{6})`).exec(all)[1];
+  for (const [fg, bg] of [['sobre-mad', 'mad'], ['sobre-mad-dim', 'mad'], ['vao-dim', 'vao'], ['vao-dim', 'vao2'], ['rx-rosa', 'vao'], ['rx-rosa', 'mad'], ['ouro-luz', 'vao']])
+    assert(ratio(v(fg), v(bg)) >= 4.5, `contraste ${fg} em ${bg}: ${ratio(v(fg), v(bg)).toFixed(2)}`);
+  for (const bg of [v('rx'), v('rx-clr'), '#D62B25', '#C42620']) assert(ratio('#FFFFFF', bg) >= 4.5, `branco em ${bg}`);
+
+  const clean = S.cleanState({ retro: { on: 'x', offSlots: [1, 9, 1], offScreens: ['mapa', 'mapa', 'nada', 3] } }).retro;
+  assert.deepStrictEqual(clean, { on: true, offSlots: [1], offScreens: ['mapa'] });
+  assert.deepStrictEqual(S.cleanState(null).retro, { on: true, offSlots: [], offScreens: [] });
+  const st = S.cleanState({ retro: { offSlots: [1] } });
+  assert(S.isRetro(st, 0) && !S.isRetro(st, 1));
+  assert.deepStrictEqual(S.toggled(['a'], 'b'), ['a', 'b']);
+  assert.deepStrictEqual(S.toggled(['a', 'b'], 'a'), ['b']);
+}

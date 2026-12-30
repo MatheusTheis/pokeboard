@@ -42,6 +42,8 @@ function renderBar() {
   document.querySelectorAll('[data-layout]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.layout === state.layout)));
   $('#visual').textContent = VISUAL[state.visual][0];
   $('#visual').title = `Tela do jogo nos painéis: ${VISUAL[state.visual][1]}. Clique para trocar.`;
+  $('#retro').setAttribute('aria-pressed', String(state.retro.on));
+  $('#retro').title = `${state.retro.on ? 'Visual retrô ligado. Clique para voltar ao visual original do jogo' : 'Visual original do jogo. Clique para ligar o retrô'}. Para escolher por conta ou por tela, use o ◧ no cabeçalho da conta.`;
   $('#economy').setAttribute('aria-pressed', String(state.economy));
   $('#economy').title = state.economy
     ? 'Economia ligada: só a conta em que você clicou por último desenha o mapa; as outras caçam no Modo Economia do jogo. Clique para desligar.'
@@ -66,11 +68,13 @@ function renderCells() {
     group.setAttribute('role', 'group');
     const speaker = icon(on ? '♪' : '♪̸', on ? 'Desligar o som desta conta' : 'Ligar o som desta conta', 'sound', c.slot);
     speaker.setAttribute('aria-pressed', String(on));
+    const look = icon(data.retro.includes(c.slot) ? '◧' : '◻', 'Visual retrô: escolher por conta e por tela', 'retroMenu', c.slot);
+    look.setAttribute('aria-haspopup', 'menu');
     const where = el('span', { className: 'where' }), ram = el('span', { className: 'ram' });
     where.dataset.where = c.slot;
     ram.dataset.ram = c.slot;
     const head = el('div', { className: `cell-head${c.slot === state.main && cells.length > 1 ? ' is-main' : ''}` },
-      dot(c.slot), el('span', { className: 'name', textContent: nameOf(c.slot) }), where, group, ram, speaker,
+      dot(c.slot), el('span', { className: 'name', textContent: nameOf(c.slot) }), where, group, ram, look, speaker,
       state.layout === 'grid' ? icon('⤢', `Ampliar esta conta (Ctrl+${c.slot + 1})`, 'focus', c.slot) : icon('▦', 'Voltar à tela dividida (Ctrl+0)', 'layout', 'grid'),
       icon('↻', 'Recarregar esta conta', 'reload', c.slot), icon('⌕', 'Inspecionar elementos (DevTools)', 'devtools', c.slot));
     Object.assign(head.style, { left: `${c.x}px`, top: `${c.y}px`, width: `${c.w}px` });

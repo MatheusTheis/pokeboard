@@ -1,4 +1,6 @@
 // Área Pokeidle.io: regras puras (estado salvo, divisão da tela, encaixe do jogo). Sem Electron, para testar com Node.
+const retro = require('./retro');
+
 const MAX_ACCOUNTS = 4;    // regra do jogo: até 4 contas por pessoa e 4 conectadas por rede
 const VISUALS = ['auto', 'pc', 'celular'];
 const PHASES = ['abrindo', 'login', 'captcha', 'aviso', 'tomada', 'caiu', 'jogando'];
@@ -30,6 +32,12 @@ function cleanState(s) {
     visual: VISUALS.includes(s.visual) ? s.visual : 'auto',
     economy: s.economy === true,
     sound: Object.fromEntries([0, 1, 2, 3].filter(i => typeof s.sound?.[i] === 'boolean').map(i => [i, s.sound[i]])),
+    // Visual retrô: ligado no geral, contas que ficam de fora e telas do jogo que ficam com o visual original.
+    retro: {
+      on: s.retro?.on !== false,
+      offSlots: slotsOk(s.retro?.offSlots),
+      offScreens: Array.isArray(s.retro?.offScreens) ? [...new Set(s.retro.offScreens.filter(id => retro.IDS.has(id)))] : [],
+    },
   };
   if (!state.slots.includes(state.main)) state.main = state.slots[0];
   return state;
@@ -62,6 +70,8 @@ function stepAdjust({ auto, zoom }, dir) {
   return Math.abs(adjust - 1) < 0.01 ? 1 : clampAdjust(adjust);
 }
 
+const isRetro = (state, slot) => state.retro.on && !state.retro.offSlots.includes(slot);
+const toggled = (list, item) => (list.includes(item) ? list.filter(x => x !== item) : [...list, item]);
 const hasSound = (state, slot) => state.sound[slot] ?? slot === state.main;
 // Quem não é a principal entra no Modo Economia do jogo quando a economia está ligada, e sempre que está escondida.
 const inEconomy = (state, slot, areaVisible) =>
@@ -87,4 +97,4 @@ function repeated(summaries) {
   return null;
 }
 
-module.exports = { MAX_ACCOUNTS, VISUALS, ATTENTION, cleanState, cells, fit, stepAdjust, hasSound, inEconomy, cleanSummary, repeated };
+module.exports = { MAX_ACCOUNTS, VISUALS, ATTENTION, cleanState, cells, fit, stepAdjust, isRetro, toggled, hasSound, inEconomy, cleanSummary, repeated };

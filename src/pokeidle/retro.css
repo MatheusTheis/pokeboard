@@ -1,0 +1,107 @@
+/* =====================================================================
+   PokeBoard Retro no Pokeidle.io (docs/design-system.md). Montado por retro.js:
+     RETRO         todas as telas com o retrô ligado
+     RETRO(mapa)   só essa tela
+   O jogo pinta quase tudo com variáveis de :root. Aqui elas mudam por tela, então desligar uma tela devolve o
+   visual original dela sem mexer nas outras. As cores que são DADO (tipos, raridade, ranks, times, festas) ficam.
+   Não use seletor de fora de RETRO: valeria também nas telas desligadas.
+   ===================================================================== */
+
+RETRO {
+  /* carcaça de madeira -> corpo do painel */
+  --mad: #1C2230;
+  --mad-esc: #1C2230;
+  --mad-quente: #1C2230;
+  --mad-base: #05070A;
+  --mad-linha: #05070A;
+  --mad-luz: #66769A;
+  --mad-luz2: #3B4662;
+  /* vãos -> tela escura */
+  --vao: #12161E;
+  --vao2: #1A202D;
+  --vao-luz: #303A52;
+  --vao-dim: #A9B1C2;
+  --sobre-mad: #F4F0E2;
+  --sobre-mad-dim: #B4BCCB;
+  /* roxo dos botões -> vermelho da Pokédex */
+  --rx: #C42620;
+  --rx-esc: #8A1117;
+  --rx-clr: #D62B25;
+  --rx-luz: #E8473F;
+  --rx-rosa: #FF7A6E;
+  /* recompensa */
+  --ouro-luz: #FFE27A;
+  --ouro: #FFCB05;
+  --ouro-esc: #6B5200;
+  --barra-vazia: #05070A;
+  --verde: #62C96F;
+  --verde-ok: #62C96F;
+  --ch-fundo: #12161E;
+  --ch-fundo2: #0C0F15;
+  --ch-borda: #303A52;
+  --ch-borda-luz: #66769A;
+  --ch-borda-esc: #05070A;
+
+  --pb-body: "PB Pixelify", "Trebuchet MS", system-ui, sans-serif;
+  --pb-pixel: "PB Press Start", "Courier New", monospace;
+  --pb-frame: 0 -2px 0 0 #66769A, 0 2px 0 0 #66769A, -2px 0 0 0 #66769A, 2px 0 0 0 #66769A;
+}
+
+/* Pixel honesto: todo canto arredondado vira canto reto, sem mudar o tamanho de nada. */
+RETRO, RETRO *, RETRO *::before, RETRO *::after { corner-shape: square; }
+
+RETRO(fundo) {
+  --xadrez-esc: #12161E;
+  --xadrez-clr: #171C27;
+  background-size: 32px 32px;
+}
+
+/* ---------- letra ----------
+   O jogo escreve quase tudo entre 9 e 13 px, pequeno demais para a fonte de pixel. Ela entra só nos títulos e no menu do topo,
+   em nada mais: abaixo de 15 px o C dela parece O. O resto fica na fonte do jogo, feita para esse tamanho. */
+RETRO :is(.modal-topo h2, .painel-cab h3, .modal-corpo > h3) { font-family: var(--pb-body); letter-spacing: 0; }
+RETRO(menu) button { font: 600 15px/1.1 var(--pb-body); }
+
+/* ---------- molduras: borda de pixel e sombra dura no lugar do relevo e do brilho ---------- */
+RETRO.painel, RETRO.menu-topo, RETRO.palco-moldura {
+  background: #1C2230;
+  box-shadow: inset 0 0 0 2px #05070A, inset 0 0 0 4px #66769A, inset 0 0 0 6px #1C2230, 4px 4px 0 0 #05070A;
+}
+RETRO.modal-caixa, RETRO.modal > .modal-caixa {
+  background: #1C2230;
+  box-shadow: inset 0 0 0 2px #05070A, inset 0 0 0 4px #66769A, 8px 8px 0 0 #05070A;
+}
+/* Véu atrás das janelas. */
+#modal:has(RETRO), RETRO.modal { background: #05070AD9; }
+
+/* ---------- barra de título: carcaça vermelha com faixa escura embaixo ---------- */
+RETRO .modal-topo {
+  margin: 4px 4px 12px;
+  padding: 8px 12px 12px 16px;
+  background: #D62B25;
+  box-shadow: inset 0 -4px 0 0 #8A1117;
+}
+RETRO .modal-topo h2 { color: #FFF; font-size: 20px; font-weight: 600; text-shadow: 2px 2px 0 #8A1117; }
+RETRO .modal-topo .modal-titulo-ico { filter: none; }
+RETRO .modal-topo button {
+  background: #1C2230;
+  color: #F4F0E2;
+  box-shadow: inset 0 0 0 2px #05070A, inset 0 0 0 4px #66769A;
+  text-shadow: none;
+}
+RETRO .modal-topo button:hover { background: #283044; filter: none; }
+
+RETRO :is(.painel-cab h3, .modal-corpo > h3) { font-size: 16px; font-weight: 600; text-shadow: none; }
+
+/* ---------- menu do topo: botão chapado, sem o quadrado roxo atrás do ícone ---------- */
+RETRO(menu) button {
+  background: #C42620;
+  color: #FFF;
+  text-shadow: 1px 1px 0 #5E0A0F;
+  box-shadow: inset 0 0 0 2px #05070A, inset 0 -6px 0 0 #8A1117, 3px 3px 0 0 #05070A;
+}
+RETRO(menu) button:active { transform: translate(2px, 2px); box-shadow: inset 0 0 0 2px #05070A, inset 0 -6px 0 0 #8A1117, 1px 1px 0 0 #05070A; }
+RETRO(menu) button > :first-child { background-color: transparent; box-shadow: none; }
+
+/* ---------- foco do teclado sempre visível ---------- */
+RETRO :is(button, a, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid #FFCB05; outline-offset: 1px; }

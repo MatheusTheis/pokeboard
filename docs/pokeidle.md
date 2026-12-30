@@ -44,15 +44,26 @@ Consequência: o Chromium guarda o zoom por site e por sessão, então **o zoom 
 ## Etapas
 
 1. **Área com telas divididas** (feita): troca de jogo na barra, até 4 contas, Grade e Foco, zoom, tela PC/celular, som por conta, Economia, situação de cada conta, avisos do Windows e memória.
-2. **Visual PokeBoard Retro**: CSS por cima do jogo, começando pelo HUD, com botão Original e `theme.css` próprio. Precisa das telas com a conta logada.
+2. **Visual PokeBoard Retro** (feita): todas as telas, com opção de desligar no geral, por conta e por tela.
 3. **Leitura de dados**: observar as mensagens que o jogo já recebe (XP/h, Coins/h, capturas, Mercado), sem enviar nada. Antes, confirmar com a staff que observar o WebSocket conta como consulta.
 4. **Ferramentas de consulta**: comparar as contas lado a lado, histórico de preços do Mercado, filtros da Pokédex e do mapa, calculadora de IV.
+
+## Visual retrô
+
+O jogo pinta quase tudo com variáveis CSS de `:root`. `retro.css` troca essas variáveis dentro de cada tela, então desligar uma tela devolve o visual original só dela. São 55 telas em `retro.js`: 9 partes fixas, 35 janelas do menu e 11 grupos de outras janelas; o que o jogo criar depois cai em "Outras janelas".
+
+- **Retrô** na barra liga e desliga em todas as contas. O **◧** no cabeçalho da conta abre o menu por conta e por tela, com a janela aberta no topo.
+- Só CSS e fontes entram no jogo. Nada muda no HTML, nos scripts nem nas mensagens.
+- Cores que são dado ficam: tipos, raridade, ranks, times e festas.
+- A fonte de pixel entra só em títulos e no menu do topo. O jogo escreve quase tudo entre 9 e 13 px, e nesse tamanho ela fica ilegível.
+- Todo seletor de `retro.css` começa por `RETRO` (todas as telas ligadas) ou `RETRO(tela)`.
 
 ## Arquivos e teste
 
 - `src/pokeidle/area.js`: sessão, painéis, situação, avisos e ações da barra
 - `src/pokeidle/state.js`: regras puras (estado, divisão, encaixe), testadas em `scripts/test-pokeidle.js`
 - `src/pokeidle/index.html`, `shell.js`, `pokeidle.css`, `preload.js`: a barra e os cabeçalhos
+- `src/pokeidle/retro.js` e `retro.css`: visual retrô e lista de telas; `fonts/` traz Pixelify Sans e Press Start 2P (licença OFL)
 - Estado salvo em `%APPDATA%\poke-board\pokeidle.json`
 
 `PB_POKEIDLE_URL` aponta a área para um jogo falso; use com `PB_GAME_URL` e `--user-data-dir`.

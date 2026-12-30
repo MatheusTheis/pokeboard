@@ -5,12 +5,13 @@
 // todas. Não troque por uma partição por conta: cada conta pareceria um aparelho diferente, e o jogo usa isso para
 // conferir multicontas e liberar saques (docs/pokeidle.md).
 //
-// Nada é injetado no jogo e nenhuma ação é enviada por ele: só usamos o que a página já oferece ao Multi dela
-// (vagaMulti.ordenar: tela e economia; vagaMulti.jogo.resumo: nick, nível, lugar e situação).
+// No jogo entram só o CSS e as fontes do visual retrô (retro.js). Nenhuma ação é enviada por ele: usamos o que a página
+// já oferece ao Multi dela (vagaMulti.ordenar: tela e economia; vagaMulti.jogo.resumo: nick, nível, lugar e situação).
 const { app, WebContentsView, Menu, Notification, dialog, ipcMain, session, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const S = require('./state');
+const retro = require('./retro');
 
 // PB_POKEIDLE_URL: jogo falso para testes, junto com --user-data-dir.
 const GAME_URL = process.env.PB_POKEIDLE_URL || 'https://pokeidle.io/app';
@@ -87,7 +88,7 @@ function createPokeidle({ win, icon, showWindow, showArea }) {
       webPreferences: { partition: PARTITION, contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false },
     });
     view.setBackgroundColor('#12161E');
-    const p = { view, summary: null, orders: '', failed: false, tries: 0, retry: null };
+    const p = { view, summary: null, orders: '', css: null, painting: Promise.resolve(), failed: false, tries: 0, retry: null };
     const wc = view.webContents;
     wc.setWindowOpenHandler(windowOpen);
     wc.on('did-create-window', dressPopup);
@@ -101,7 +102,7 @@ function createPokeidle({ win, icon, showWindow, showArea }) {
     // Clicar num painel da grade faz dele a conta principal (som e, com a economia ligada, desenho).
     wc.on('focus', () => { if (visible && state.main !== slot && panels.get(slot) === p) { state.main = slot; save(); layout(); } });
     wc.on('did-navigate', () => { applyZoom(p); });
-    wc.on('dom-ready', () => { p.orders = ''; p.failed = false; applyZoom(p); giveOrders(slot, p); });
+    wc.on('dom-ready', () => { p.orders = ''; p.failed = false; p.css = null; applyZoom(p); giveOrders(slot, p); paint(slot, p); });
     wc.on('did-finish-load', () => { p.tries = 0; });
     const failed = () => {
       if (panels.get(slot) !== p) return;
@@ -186,7 +187,7 @@ function createPokeidle({ win, icon, showWindow, showArea }) {
       giveOrders(c.slot, p);
     }
     send('pk:layout', { cells, zoom: last, state, names: state.slots.map(slot => [slot, nameOf(slot)]),
-      sound: state.slots.filter(slot => S.hasSound(state, slot)), max: S.MAX_ACCOUNTS });
+      sound: state.slots.filter(slot => S.hasSound(state, slot)), retro: state.slots.filter(slot => S.isRetro(state, slot)), max: S.MAX_ACCOUNTS });
   }
   // Tela de computador ou celular e Modo Economia, pela interface que o jogo expõe para o Multi dele. O som fica com o
   // "mudo" do Chromium, que vale para tudo o que toca no painel.
@@ -196,6 +197,46 @@ function createPokeidle({ win, icon, showWindow, showArea }) {
     if (orders === p.orders) return;
     p.orders = orders;
     p.view.webContents.executeJavaScript(`window.vagaMulti?.ordenar?.(${orders}); 0`).catch(() => { p.orders = ''; });
+  }
+
+  // ---------- visual retrô ----------
+  // O CSS que o Electron injeta some a cada carregamento da página; dom-ready chama de novo. Um por vez em cada painel,
+  // para dois cliques rápidos não deixarem duas versões por cima uma da outra.
+  function paint(slot, p) {
+    p.painting = p.painting.then(async () => {
+      if (!alive(p) || !isGame(p.view.webContents.getURL())) return;
+      const wc = p.view.webContents, old = p.css;
+      const css = S.isRetro(state, slot) ? retro.buildCss(state.retro.offScreens) : '';
+      p.css = css ? await wc.insertCSS(css) : null;
+      if (old) await wc.removeInsertedCSS(old);
+      if (css) await wc.executeJavaScript(retro.fontScript());
+    }).catch(e => { if (alive(p)) console.error('[Pokeidle] visual retrô', e); });
+  }
+  const paintAll = () => { save(); panels.forEach((p, slot) => paint(slot, p)); layout(); };
+  const windows = retro.GROUPS.slice(1).flatMap(([, list]) => list);
+  async function retroMenu(slot) {
+    const p = panels.get(slot), r = state.retro;
+    // Janelas do jogo abertas agora, para desligar a que você está vendo sem procurar na lista.
+    const find = `(${JSON.stringify(windows.map(([id, , sel]) => [id, sel]))}).filter(([, sel]) => [...document.querySelectorAll(sel)].some(e => e.checkVisibility())).map(([id]) => id)`;
+    const read = alive(p) && isGame(p.view.webContents.getURL()) ? p.view.webContents.executeJavaScript(find).catch(() => []) : [];
+    const open = await Promise.race([read, wait(1000).then(() => [])]);
+    if (win.isDestroyed()) return;
+    const inThis = S.isRetro(state, slot);
+    const item = ([id, label], prefix = '') => ({ label: prefix + label, type: 'checkbox', checked: !r.offScreens.includes(id), enabled: inThis,
+      click: () => { r.offScreens = S.toggled(r.offScreens, id); paintAll(); } });
+    const now = windows.filter(([id]) => Array.isArray(open) && open.includes(id));
+    Menu.buildFromTemplate([
+      { label: `Retrô em ${nameOf(slot)}`, type: 'checkbox', checked: inThis, click: () => {
+        if (!r.on) { r.on = true; r.offSlots = state.slots.filter(n => n !== slot); } else r.offSlots = S.toggled(r.offSlots, slot);
+        paintAll();
+      } },
+      { type: 'separator' },
+      ...now.map(s => item(s, 'Tela aberta: ')),
+      ...(now.length ? [{ type: 'separator' }] : []),
+      ...retro.GROUPS.map(([label, list]) => ({ label, submenu: list.map(s => item(s)) })),
+      { type: 'separator' },
+      { label: 'Retrô em todas as telas', enabled: inThis && r.offScreens.length > 0, click: () => { r.offScreens = []; paintAll(); } },
+    ]).popup({ window: win });
   }
 
   // ---------- situação de cada conta ----------
@@ -329,6 +370,8 @@ function createPokeidle({ win, icon, showWindow, showArea }) {
       if (on === (slot === state.main)) delete state.sound[slot]; else state.sound[slot] = on;
       save(); layout();
     },
+    retro: () => { state.retro.on = !state.retro.on; if (state.retro.on) state.retro.offSlots = []; paintAll(); },
+    retroMenu: slot => slotArg(slot) && retroMenu(slot),
     economy: () => { state.economy = !state.economy; save(); layout(); },
     visual: () => { state.visual = S.VISUALS[(S.VISUALS.indexOf(state.visual) + 1) % S.VISUALS.length]; state.zoomAdjust = 1; save(); layout(); },
     rename: (slot, name) => { if (slotArg(slot)) { state.names[slot] = String(name).trim().slice(0, 24); save(); layout(); } },
