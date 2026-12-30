@@ -9,7 +9,9 @@ const FONTS: [(&str, &[u8], &str, bool); 4] = [
     ("PB Press Start", include_bytes!("../../src/pokeidle/fonts/PressStart2P-latin.woff2"), "400", false),
     ("PB Press Start", include_bytes!("../../src/pokeidle/fonts/PressStart2P-latin-ext.woff2"), "400", true),
 ];
-const LATIN: &str = "U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212";
+// Na Pixelify o 5 parece S e o 6 parece 8: os algarismos ficam com a fonte seguinte da lista. Igual em src/pokeidle/retro.js.
+const NO_DIGITS: &str = "U+0000-002F, U+003A-00FF";
+const LATIN: &str = ", U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212";
 const EXT: &str = "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20C0, U+2C60-2C7F, U+A720-A7FF";
 
 pub struct Screen { pub id: String, pub label: String, pub selector: String }
@@ -57,7 +59,7 @@ pub const REMOVE: &str = "document.adoptedStyleSheets = [...document.adoptedStyl
 /// adoptedStyleSheets: nada muda no HTML do jogo. Só vale na página do jogo, não nas janelas de login de terceiros.
 pub fn script(origin: &str, css: &str) -> String {
     let q = |s: &str| Value::String(s.into()).to_string();
-    let fonts = FONTS.iter().map(|(name, data, weight, ext)| format!("[{},{},{},{}]", q(name), q(&base64(data)), q(weight), q(if *ext { EXT } else { LATIN }))).collect::<Vec<_>>().join(",");
+    let fonts = FONTS.iter().map(|(name, data, weight, ext)| format!("[{},{},{},{}]", q(name), q(&base64(data)), q(weight), q(&if *ext { EXT.into() } else { format!("{}{LATIN}", if *name == "PB Pixelify" { NO_DIGITS } else { "U+0000-00FF" }) }))).collect::<Vec<_>>().join(",");
     format!(
         "(() => {{ if (location.origin !== {} || top !== self) return;
         let sheet = [...document.adoptedStyleSheets].find(s => s.pbRetro);

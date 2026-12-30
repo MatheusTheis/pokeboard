@@ -41,14 +41,46 @@ RETRO {
   --ch-borda: #303A52;
   --ch-borda-luz: #66769A;
   --ch-borda-esc: #05070A;
+  /* fundos roxos dos quadros de destaque */
+  --gh-noite: #1A202D;
+  --guerra-noite: #1A202D;
 
   --pb-body: "PB Pixelify", "Trebuchet MS", system-ui, sans-serif;
   --pb-pixel: "PB Press Start", "Courier New", monospace;
   --pb-frame: 0 -2px 0 0 #66769A, 0 2px 0 0 #66769A, -2px 0 0 0 #66769A, 2px 0 0 0 #66769A;
 }
 
+/* ---------- cor de letra ----------
+   Estas variáveis viraram fundo escuro ou vermelho de botão, e o jogo também escreve com elas. No escuro, vermelho claro. */
+RETRO :is(
+  .cm-duracao.acabando, .cm-retencao, .cm-estadia-falta.acabando,
+  .wk-texto a, .tkj-erro a, .gh-placa.rx .gh-placa-ico, .eq-ordem-espera svg, .chv-selo.proxima, .pvp-hf-link,
+  .eco-pk-busca-caixa:has(.eco-pk-busca:not(:placeholder-shown)) > svg, .eco-local-ico, .svf-solana > h3 .dlg-svg, .svf-todos .dlg-svg,
+  .mkac-tk, .ped-titulo .dlg-svg, .dlg-selo.rx, .dlg-motivo:is(.m-lendario, .m-mega), .ir-centro-conta, .escape-rope .er-qtd, .pvpm-metade-pct,
+  .eco-saida-conta, .smk-nick small, .fi-refino-pedra-total, .ha-tipo em
+) { color: #FF7A6E; }
+RETRO .camp-regras li::before { color: #FF7A6E; }
+RETRO :is(.tr-quadro, .tc-como > summary, .fi-evo-link, .fi-perfil-link, .pvpr-como > summary):hover { color: #FF7A6E; }
+RETRO .dm-nota { color: #B4BCCB; }
+RETRO .fi-refino-mais.zero { color: #66769A; }
+RETRO .pvph-modo.on:not(.vivo) .pvph-linha { color: #F4F0E2; }
+RETRO #amigos-cnt-ped { background: #FF7A6E; color: #12161E; }
+RETRO #am-aba-autoColecao[aria-selected="true"] small, RETRO #am-aba-autoColecao.on small { color: #F4F0E2; }
+
+/* ---------- fundos que o jogo escreveu sem variável ---------- */
+RETRO :is(.mochila-bolso-cab-ico, .mk-cat-bolha, .mkac-nota, .mk-qtd input) { background-color: #12161E; }
+RETRO .mochila-bolso-palco { background-color: #12161E; }
+RETRO .mk-pal-palco { background: radial-gradient(ellipse 80% 70% at 50% 0, color-mix(in srgb, var(--pal-cor) 20%, transparent), transparent 72%), #12161E; }
+RETRO .mk-pal .mk-tem { background: #12161ED9; }
+RETRO .cm-folha { background: #05070AD9; }
+
+/* ---------- peças que sumiam no escuro ---------- */
+RETRO .cfg-toggle:not(.on)::after { background: #66769A; }
+RETRO .amigo-status:not(.on) { background: #66769A; }
+
 /* Pixel honesto: todo canto arredondado vira canto reto, sem mudar o tamanho de nada. */
 RETRO, RETRO *, RETRO *::before, RETRO *::after { corner-shape: square; }
+RETRO .gin-arena.DARK::before { corner-shape: round; }  /* a lua */
 
 RETRO(fundo) {
   --xadrez-esc: #12161E;
@@ -58,9 +90,9 @@ RETRO(fundo) {
 
 /* ---------- letra ----------
    O jogo escreve quase tudo entre 9 e 13 px, pequeno demais para a fonte de pixel. Ela entra só nos títulos e no menu do topo,
-   em nada mais: abaixo de 15 px o C dela parece O. O resto fica na fonte do jogo, feita para esse tamanho. */
+   em nada mais: abaixo de 15 px, ou em peso alto, o C dela parece O. O resto fica na fonte do jogo, feita para esse tamanho. */
 RETRO :is(.modal-topo h2, .painel-cab h3, .modal-corpo > h3) { font-family: var(--pb-body); letter-spacing: 0; }
-RETRO(menu) button { font: 600 15px/1.1 var(--pb-body); }
+RETRO(menu) button { font: 400 15px/1.1 var(--pb-body); }
 
 /* ---------- molduras: borda de pixel e sombra dura no lugar do relevo e do brilho ---------- */
 RETRO.painel, RETRO.menu-topo, RETRO.palco-moldura {
@@ -81,7 +113,7 @@ RETRO .modal-topo {
   background: #D62B25;
   box-shadow: inset 0 -4px 0 0 #8A1117;
 }
-RETRO .modal-topo h2 { color: #FFF; font-size: 20px; font-weight: 600; text-shadow: 2px 2px 0 #8A1117; }
+RETRO .modal-topo h2 { color: #FFF; font-size: 20px; font-weight: 400; text-shadow: 2px 2px 0 #8A1117; }
 RETRO .modal-topo .modal-titulo-ico { filter: none; }
 RETRO .modal-topo button {
   background: #1C2230;
@@ -91,7 +123,7 @@ RETRO .modal-topo button {
 }
 RETRO .modal-topo button:hover { background: #283044; filter: none; }
 
-RETRO :is(.painel-cab h3, .modal-corpo > h3) { font-size: 16px; font-weight: 600; text-shadow: none; }
+RETRO :is(.painel-cab h3, .modal-corpo > h3) { font-size: 16px; font-weight: 400; text-shadow: none; }
 
 /* ---------- menu do topo: botão chapado, sem o quadrado roxo atrás do ícone ---------- */
 RETRO(menu) button {

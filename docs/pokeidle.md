@@ -50,7 +50,7 @@ Consequência: o Chromium guarda o zoom por site e por sessão, então **o zoom 
 
 ## Visual retrô
 
-O jogo pinta quase tudo com variáveis CSS de `:root`. `retro.css` troca essas variáveis dentro de cada tela, então desligar uma tela devolve o visual original só dela. São 55 telas em `retro.js`: 9 partes fixas, 35 janelas do menu e 11 grupos de outras janelas; o que o jogo criar depois cai em "Outras janelas".
+O jogo pinta quase tudo com variáveis CSS de `:root`. `retro.css` troca essas variáveis dentro de cada tela, então desligar uma tela devolve o visual original só dela. São 57 telas em `telas.json`: 9 partes fixas, 35 janelas do menu e 13 grupos de outras janelas; o que o jogo criar depois cai em "Outras janelas".
 
 - **Retrô** na barra liga e desliga em todas as contas. O **◧** no cabeçalho da conta abre o menu por conta e por tela, com a janela aberta no topo.
 - Só CSS e fontes entram no jogo. Nada muda no HTML, nos scripts nem nas mensagens.
@@ -83,7 +83,7 @@ O uso de processador ficou parecido nas duas versões. Para compilar: `cargo bui
 - `src/pokeidle/area.js`: sessão, painéis, situação, avisos e ações da barra
 - `src/pokeidle/state.js`: regras puras (estado, divisão, encaixe), testadas em `scripts/test-pokeidle.js`
 - `src/pokeidle/index.html`, `shell.js`, `pokeidle.css`, `preload.js`: a barra e os cabeçalhos
-- `src/pokeidle/retro.js` e `retro.css`: visual retrô e lista de telas; `fonts/` traz Pixelify Sans e Press Start 2P (licença OFL)
+- `src/pokeidle/retro.js`, `retro.css` e `telas.json`: visual retrô e lista de telas; `fonts/` traz Pixelify Sans e Press Start 2P (licença OFL)
 - Estado salvo em `%APPDATA%\poke-board\pokeidle.json`
 
 `PB_POKEIDLE_URL` aponta a área para um jogo falso; use com `PB_GAME_URL` e `--user-data-dir`.

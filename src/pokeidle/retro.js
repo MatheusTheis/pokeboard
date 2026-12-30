@@ -32,6 +32,9 @@ function buildCss(off = [], source = read()) {
 }
 
 // A página do jogo só aceita fontes do próprio site; entregues como bytes, elas não passam por essa trava.
+// Na Pixelify o 5 parece S e o 6 parece 8: os algarismos ficam com a fonte seguinte da lista. Igual em desktop/src/retro.rs.
+const NO_DIGITS = 'U+0000-002F, U+003A-00FF';
+const LATIN = ', U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212';
 const FONTS = [['PB Pixelify', 'PixelifySans-latin.woff2', '400 700'], ['PB Pixelify', 'PixelifySans-latin-ext.woff2', '400 700', true],
   ['PB Press Start', 'PressStart2P-latin.woff2', '400'], ['PB Press Start', 'PressStart2P-latin-ext.woff2', '400', true]];
 const EXT = 'U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20C0, U+2C60-2C7F, U+A720-A7FF';
@@ -39,7 +42,7 @@ let fontCode = null;
 function fontScript() {
   fontCode ??= `(() => { if ([...document.fonts].some(f => f.family === 'PB Pixelify')) return;
     for (const [family, data, weight, range] of ${JSON.stringify(FONTS.map(([f, file, w, ext]) =>
-      [f, fs.readFileSync(path.join(__dirname, 'fonts', file)).toString('base64'), w, ext ? EXT : 'U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212']))}) {
+      [f, fs.readFileSync(path.join(__dirname, 'fonts', file)).toString('base64'), w, ext ? EXT : (f === 'PB Pixelify' ? NO_DIGITS : 'U+0000-00FF') + LATIN]))}) {
       const face = new FontFace(family, Uint8Array.from(atob(data), c => c.charCodeAt(0)), { weight, unicodeRange: range });
       document.fonts.add(face); face.load().catch(() => {});
     } })(); 0`;

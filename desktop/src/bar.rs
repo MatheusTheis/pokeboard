@@ -182,7 +182,7 @@ impl Fonts {
         let make = |size: f64, weight: i32, face: windows::core::PCWSTR| unsafe {
             CreateFontW(-(size * scale).round() as i32, 0, 0, 0, weight, 0, 0, 0, DEFAULT_CHARSET, OUT_TT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, 0, face)
         };
-        Fonts { body: make(15.0, 600, w!("Pixelify Sans")), small: make(13.0, 600, w!("Segoe UI")), pixel: make(8.0, 400, w!("Press Start 2P")), symbol: make(14.0, 400, w!("Segoe UI Symbol")) }
+        Fonts { body: make(15.0, 400, w!("Pixelify Sans")), small: make(13.0, 600, w!("Segoe UI")), pixel: make(8.0, 400, w!("Press Start 2P")), symbol: make(14.0, 400, w!("Segoe UI Symbol")) }
     }
     fn get(&self, f: Font) -> HFONT { match f { Font::Body => self.body, Font::Small => self.small, Font::Pixel => self.pixel, Font::Symbol => self.symbol } }
     pub fn measure(&self, dc: HDC, text: &str, font: Font) -> i32 {
