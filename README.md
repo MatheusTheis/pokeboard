@@ -115,6 +115,8 @@ Os botões **Idle World** e **Pokeidle.io**, no começo da barra vermelha, troca
 
 Nada é automatizado nesse jogo: os termos dele proíbem programas de fora que joguem ou mandem comandos. Se as contas são suas, vincule-as (botão direito na conta → **Vincular contas**). Detalhes e próximas etapas em [docs/pokeidle.md](docs/pokeidle.md).
 
+**PokeBoard Lite** (`desktop/`) é uma versão em Rust só do Pokeidle.io, com bandeja e cerca de metade da memória. Compile com `cargo build --release` em `desktop/`.
+
 ### Visual PokeBoard ou original
 
 O botão **Original**, na barra vermelha ao lado do ↻, mostra o jogo com o design dele: desliga o visual PokeBoard e os controles nossos dentro do jogo (✎, Mercado · Mark, ▴/▾, filtros do mapa e do mercado, Máx da Loja do Mark, extras da Pokédex, ficha). Clique de novo para voltar. A troca é na hora, sem recarregar o jogo, e fica salva. O board (contas, zoom, login), a ordem da barra de telas, o seu `theme.css` e a Pokédex+ continuam.
@@ -183,6 +185,7 @@ src/preload-shell.js        ponte entre a interface do board e o main
 src/preload-game.js         roda em cada painel: login salvo, preferências e injeção dos scripts
 src/shell/                  interface do board (barra vermelha e cabeçalhos dos painéis)
 src/pokeidle/               área do Pokeidle.io (docs/pokeidle.md)
+desktop/                    PokeBoard Lite, em Rust (docs/pokeidle.md)
 src/ui/tokens.css           cores, fontes e medidas do design system (prefixo --pb-)
 src/ui/retro.css            componentes .pr-* (botão, lente, LEDs, campo)
 src/inject/hook.js          observa (só leitura) as respostas JSON do jogo

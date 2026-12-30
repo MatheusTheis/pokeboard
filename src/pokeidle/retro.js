@@ -6,48 +6,10 @@
 const fs = require('fs');
 const path = require('path');
 
-const win = name => `#modal .modal-caixa[data-modal="${name}"]`;
-// [id, nome no menu, seletor]. Partes fixas da tela.
-const HUD = [
-  ['fundo', 'Fundo', 'body'],
-  ['treinador', 'Treinador', '#p-treinador'],
-  ['equipe', 'Equipe', '#p-equipe'],
-  ['menu', 'Menu do topo', '.menu-topo'],
-  ['cena', 'Cena da batalha', '.palco-moldura'],
-  ['painel-auto', 'Painel Automações', '#p-auto'],
-  ['chat', 'Chat', '#p-chat'],
-  ['login', 'Entrada e login', '#portal'],
-  ['rodape', 'Barra de idiomas e rodapé', '.idiomas, .rodape-fan, #versao, .ck-faixa'],
-];
-// Janelas abertas pelo #modal do jogo: o id é o próprio data-modal.
-const MODALS = [
-  ['mapa', 'Mapa'], ['pokedex', 'Pokédex'], ['shinys', 'Shinies'], ['p5s', 'P5'], ['pokepedia', 'Wiki'], ['economia', 'Estatísticas do jogo'],
-  ['online', 'Online'], ['market', 'Market'], ['bolsa', 'Mochila'], ['shop', 'Shop'], ['campeonato', 'Torneio'], ['ranking', 'Ranks'],
-  ['bosses', 'Boss'], ['torre', 'Torre'], ['pvp', 'PvP'], ['pvpMensal', 'PvP mensal'], ['ginasios', 'Ginásio'], ['deposito', 'Depósito'],
-  ['withdraw', 'Saque'], ['diamantes', 'Diamantes'], ['community', 'RMT (Mercado)'], ['casa', 'Casa'], ['afiliados', 'Indique e ganhe'],
-  ['votar', 'Votar'], ['twitch', 'Twitch'], ['kick', 'Kick'], ['calculadora', 'Calculadora'], ['configuracoes', 'Configurações'],
-  ['automacoes', 'Automações'], ['perfil', 'Meu perfil'], ['armario', 'Armário'], ['festas', 'Outfits de festa'], ['amigos', 'Amigos'],
-  ['passe', 'Passe'], ['kyc', 'Verificação de identidade'],
-].map(([id, name]) => [id, name, win(id)]);
-// Janelas com elemento próprio.
-const OWN = [
-  ['ficha', 'Ficha do Pokémon', '#ficha'],
-  ['perfil-outro', 'Perfil de outra pessoa', '#perfil'],
-  ['guild', 'Guild', '#guild, #guild-detalhe, #guild-time-modal, #guild-escalacao-modal, #guild-doacoes-modal'],
-  ['replay', 'Replays e raid', '#gwr, #rgx, #gwa, #raid-time-modal, #gin-time-detalhe'],
-  ['tm', 'Professor e TMs', '#tm-researcher, #tm-info'],
-  ['centro', 'Centro Pokémon', '#centro-salas-modal, #centro-depot-modal'],
-  ['refino', 'Refino', '#refino'],
-  ['recompensas', 'Recompensas', '#recompensa, #boss-loot, #evo-cena, #shiny-anuncio, #lendario-anuncio, #drop-anuncio'],
-  ['novidades', 'Novidades', '#aviso-jogo, #discord-popup, #tutorial, #aviso-versao'],
-  ['avisos', 'Avisos e confirmações', '#confirmar, #sessao-tomada, #alerta-conta, #termos-aceite, #toast'],
-];
-const listed = [...new Set([...OWN.flatMap(([, , sel]) => sel.split(', ')), '#modal'])];
-// O que o jogo criar depois cai aqui, em vez de ficar sem opção.
-const OTHER = [['outras', 'Outras janelas',
-  `.modal:not(${listed.join(', ')}), #modal .modal-caixa[data-modal]:not(${MODALS.map(([id]) => `[data-modal="${id}"]`).join(', ')})`]];
-
-const GROUPS = [['Partes da tela', HUD], ['Janelas do menu', MODALS], ['Outras janelas', [...OWN, ...OTHER]]];
+// telas.json: { grupo do menu: [[id, nome no menu, seletor], …] }. O app em Rust (desktop/) lê os mesmos telas.json e retro.css.
+// Janelas abertas pelo #modal do jogo têm como id o próprio data-modal. "outras" pega o que o jogo criar depois: ao dar
+// uma linha a uma janela nova, tire-a também do seletor de "outras".
+const GROUPS = Object.entries(require('./telas.json'));
 const SCREENS = GROUPS.flatMap(([, list]) => list);
 const IDS = new Set(SCREENS.map(([id]) => id));
 const NONE = ':not(*)';

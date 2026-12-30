@@ -24,3 +24,5 @@ board.json
 sessao-conta*.bin
 login-conta*.bin
 debug/
+desktop/target/
+desktop/*.exe

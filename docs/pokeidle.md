@@ -58,6 +58,26 @@ O jogo pinta quase tudo com variáveis CSS de `:root`. `retro.css` troca essas v
 - A fonte de pixel entra só em títulos e no menu do topo. O jogo escreve quase tudo entre 9 e 13 px, e nesse tamanho ela fica ilegível.
 - Todo seletor de `retro.css` começa por `RETRO` (todas as telas ligadas) ou `RETRO(tela)`.
 
+## PokeBoard Lite (Rust)
+
+`desktop/` é um app separado, só do Pokeidle.io, feito para gastar pouca memória. A janela, a barra e os menus são do próprio Windows; o jogo roda no WebView2, o navegador que já vem com o Windows 11. As regras são as mesmas: uma sessão só, vagas oficiais do Multi, nenhuma ação enviada ao jogo. O visual sai do mesmo `retro.css` e do mesmo `telas.json`.
+
+- **Bandeja:** fechar a janela deixa as contas caçando; Sair fica no menu do ícone. Abrir de novo traz a janela que já existe.
+- **Um processo para todas as contas:** é o que mais economiza. Se as contas engasgarem juntas, desligue no menu da bandeja e reabra.
+- **Escondida:** a conta fora da tela recebe o Modo Economia do jogo e o navegador devolve ao Windows a memória parada. Ela nunca é suspensa, porque isso pararia a caça.
+- Dados em `%LOCALAPPDATA%\PokeBoard Lite`. O login é separado do outro app: a mesma conta aberta nos dois faz uma conexão derrubar a outra.
+
+Memória privada medida com 4 contas no jogo falso, tela de PC, janela de 1400×840 (30/12/2026). No jogo real os números mudam:
+
+| Versão | Memória |
+|---|---|
+| Electron | 945 MB |
+| Lite, um processo por conta | 767 MB |
+| Lite, um processo só (padrão) | 463 a 505 MB |
+| Lite, na bandeja | 381 MB |
+
+O uso de processador ficou parecido nas duas versões. Para compilar: `cargo build --release` em `desktop/` (Rust com MSVC). Testes: `node scripts/test-desktop.js`, que também confere se o CSS é igual ao do Electron.
+
 ## Arquivos e teste
 
 - `src/pokeidle/area.js`: sessão, painéis, situação, avisos e ações da barra
