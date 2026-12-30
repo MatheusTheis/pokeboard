@@ -532,7 +532,7 @@
 // Nada é buscado da API por nós: vale o que o jogo carregou. Fica guardado com a hora no localStorage do painel,
 // para valer também depois de fechar o Mercado.
 // Mercado, três fontes, todas respostas que o próprio jogo pediu:
-//   - lista principal (/api/game/market): itens (o mais barato em dollars de cada) e os 600 Pokémon mais recentes;
+//   - lista principal (/api/game/market) e categorias: menor preço observado de cada item em dollars;
 //   - páginas da aba Pokémon (?browse=pokemon, e ?category=…): cada anúncio de Pokémon visto ali vale por 1 h;
 //   - espécies à venda (?browse=species): o mais barato em dollars de cada espécie, no Mercado inteiro.
 // Pokémon sempre sem shiny e sem os seus anúncios. Mark: o npcPrice do /game/items.json.
@@ -545,6 +545,7 @@
   const VERSION = 3;                      // formato do que fica guardado; outro número = dados antigos, descartados
   const SEEN_MS = 60 * 60e3;              // anúncio visto numa página da aba Pokémon vale por 1 h
   const SEEN_MAX = 3000;                  // e guardamos no máximo estes (os mais novos)
+  const ITEM_MS = 30 * 60e3;              // preço de item vale por 30 min após a resposta do jogo
   const FEE = 0.03;                       // taxa do Mercado sobre vendas em dollars (2% para VIP, no código do jogo)
   const FEE_CAP = 1e6;                    // a taxa de um anúncio não passa disso
   const IV_MARGIN = 10;                   // Pokémon "parecido": mesma raridade e IV até 10 de diferença
@@ -557,27 +558,83 @@
   const okPoke = l => l?.kind === 'pokemon' && l.currency === 'GOLD' && !l.offerOnly && !l.shiny && l.price > 0 && l.name;
 
   // market = { v, at, items: {item: {p, q, s}}, pokes: {espécie: [[preço, IV, qualidade, id], …]} (lista principal),
-  //   seen: {espécie: {id: [preço, IV, qualidade, quando]}} (páginas da aba Pokémon), spMin: {espécie: {p, n}}, spAt, pkCap }
+  //   itemSources: respostas geral e por categoria; seen: anúncios de Pokémon vistos; spMin, spAt, pkCap }
   let market = (() => {
-    try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); return v?.v === VERSION ? v : null; } catch { return null; }
+    try {
+      const v = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (v?.v !== VERSION) return null;
+      // Dados gravados antes das categorias continuam válidos só até vencer o prazo normal.
+      if (!v.itemSources) v.itemSources = { all: { at: v.at || 0, groups: { '': v.items || {} } }, categories: {} };
+      return v;
+    } catch { return null; }
   })();
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(market)); } catch {} };
-  const base = () => (market = market || { v: VERSION, at: 0, items: {}, pokes: {}, seen: {}, spMin: {}, spAt: 0, pkCap: 0 });
+  const base = () => (market = market || { v: VERSION, at: 0, items: {}, itemSources: { all: null, categories: {} }, itemAt: 0, pokes: {}, seen: {}, spMin: {}, spAt: 0, pkCap: 0 });
+
+  function itemGroups(list, mine) {
+    const groups = {};
+    for (const l of list) {
+      if (l.kind === 'pokemon' || l.currency !== 'GOLD' || l.offerOnly || !(l.price > 0) || !l.name) continue;
+      if ((l.ids || [l.id]).every(id => mine.has(id))) continue;
+      const group = groups[norm(l.category || '')] ||= {};
+      const k = norm(l.name), cur = group[k];
+      if (!cur || l.price < cur.p) group[k] = { p: l.price, q: l.quantity || 0, s: l.sellers || 1 };
+    }
+    return groups;
+  }
+  // Cada categoria substitui a lista geral somente se foi carregada mais recentemente.
+  let nextItemCheck = 0;
+  function refreshItems(force = false) {
+    if (!market) return;
+    const now = Date.now();
+    if (!force && now < nextItemCheck) return;
+    const sources = market.itemSources || {}, all = sources.all;
+    const categories = sources.categories || {}, groups = all?.groups || {};
+    const keys = new Set([...Object.keys(groups), ...Object.keys(categories)]);
+    const items = {};
+    let at = 0, next = Infinity;
+    for (const key of keys) {
+      const own = categories[key];
+      const source = own && own.at >= (all?.at || 0) ? own : all;
+      if (!source || now - source.at > ITEM_MS || source.at > now) continue;
+      at = Math.max(at, source.at);
+      next = Math.min(next, source.at + ITEM_MS + 1);
+      const rows = source === own ? own.items : groups[key];
+      for (const [name, value] of Object.entries(rows || {})) {
+        if (!items[name] || value.p < items[name].p) items[name] = { ...value, at: source.at };
+      }
+    }
+    market.items = items;
+    market.itemAt = at;
+    nextItemCheck = next;
+  }
 
   // Lista principal: refaz itens e os Pokémon dela.
   function learn(hit) {
     const list = hit?.data?.listings;
-    if (!Array.isArray(list) || !list.length) return;  // resposta sem anúncios: mantém a anterior
+    if (!Array.isArray(list)) return;
     const mine = new Set((hit.data.mine || []).flatMap(l => l.ids || [l.id]));
-    const items = {}, pokes = {};
+    const pokes = {};
     for (const l of list) {
       if ((l.ids || [l.id]).every(id => mine.has(id))) continue;
       if (okPoke(l)) { (pokes[species(l.name)] = pokes[species(l.name)] || []).push([l.price, l.ivTotal ?? -1, l.quality ?? 1, String(l.id)]); continue; }
-      if (l.kind === 'pokemon' || l.currency !== 'GOLD' || l.offerOnly || !(l.price > 0) || !l.name) continue;
-      const k = norm(l.name), cur = items[k];
-      if (!cur || l.price < cur.p) items[k] = { p: l.price, q: l.quantity || 0, s: l.sellers || 1 };
     }
-    Object.assign(base(), { at: hit.at || Date.now(), items, pokes, pkCap: hit.data.pkWindow?.more ? hit.data.pkWindow.cap || 0 : 0 });
+    const m = base();
+    m.itemSources.all = { at: hit.at || Date.now(), groups: itemGroups(list, mine) };
+    Object.assign(m, { at: hit.at || Date.now(), pokes, pkCap: hit.data.pkWindow?.more ? hit.data.pkWindow.cap || 0 : 0 });
+    refreshItems(true);
+    keep();
+  }
+  function learnCategory(key, hit) {
+    const list = hit?.data?.listings;
+    if (!Array.isArray(list)) return;
+    const category = norm(key.slice(`${MARKET_API}?category=`.length));
+    if (!category || category === 'all' || category === 'pokemon') return;
+    const mine = new Set((hit.data.mine || window.__pbCache?.[MARKET_API]?.data?.mine || []).flatMap(l => l.ids || [l.id]));
+    const groups = itemGroups(list, mine);
+    const m = base();
+    m.itemSources.categories[category] = { at: hit.at || Date.now(), items: groups[category] || {} };
+    refreshItems(true);
     keep();
   }
   // Páginas da aba Pokémon e categorias: junta os anúncios vistos (sem repetir), e esquece os velhos.
@@ -608,12 +665,19 @@
   const cache = k => window.__pbCache?.[k];
   learn(cache(MARKET_API));
   learnSpecies(cache(BROWSE_SPECIES));
-  for (const k of Object.keys(window.__pbCache || {})) if (k.startsWith(`${MARKET_API}?`) && k !== BROWSE_SPECIES) learnSeen(cache(k));
+  for (const k of Object.keys(window.__pbCache || {})) if (k.startsWith(`${MARKET_API}?`) && k !== BROWSE_SPECIES) {
+    if (k.startsWith(`${MARKET_API}?category=`)) learnCategory(k, cache(k));
+    learnSeen(cache(k));
+  }
+  refreshItems(true);
   window.addEventListener('pb:data', e => {
     const k = e.detail?.path;
     if (k === MARKET_API) learn(cache(k));
     else if (k === BROWSE_SPECIES) learnSpecies(cache(k));
-    else if (k?.startsWith(`${MARKET_API}?`)) learnSeen(cache(k));
+    else if (k?.startsWith(`${MARKET_API}?`)) {
+      if (k.startsWith(`${MARKET_API}?category=`)) learnCategory(k, cache(k));
+      learnSeen(cache(k));
+    }
   });
 
   // Anúncios conhecidos de uma espécie: os da lista principal + os vistos na aba Pokémon há menos de 1 h.
@@ -638,7 +702,7 @@
 
   window.__pbPrices = {
     FEE, norm, species, SPECIES_KEY: BROWSE_SPECIES,
-    market: () => market,
+    market: () => { refreshItems(); return market; },
     net: p => Math.floor(p * (1 - FEE)),          // o que o vendedor recebe no Mercado, por unidade
     fee: total => Math.min(FEE_CAP, Math.floor(total * FEE)),  // taxa de um anúncio, como o jogo calcula
     IV_MARGIN, grade, GRADE_NAMES: GRADES.map(([, g]) => g),
@@ -775,7 +839,7 @@
     buy: (m, mark) => {
       const cmp = m.p < mark ? 'good' : m.p > mark ? 'bad' : 'same';
       return [cmp, `${{ good: '▼', bad: '▲', same: '=' }[cmp]} Mercado 💲${fmt(m.p)}/un`,
-        `Anúncio mais barato em dollars: 💲${fmt(m.p)} por unidade (${fmt(m.q)} un, ${sellers(m.s)}). O Mark cobra 💲${fmt(mark)}. `
+        `Menor preço observado em dollars: 💲${fmt(m.p)} por unidade (${fmt(m.q)} un, ${sellers(m.s)}). O Mark cobra 💲${fmt(mark)}. `
         + (cmp === 'good' ? 'No Mercado sai mais barato.' : cmp === 'bad' ? 'Com o Mark sai mais barato.' : 'Mesmo preço.')];
     },
     // Vender: o Mark paga; no Mercado o vendedor recebe o anúncio menos a taxa.
@@ -783,7 +847,7 @@
       const v = net(m.p), cmp = v > mark ? 'good' : v < mark ? 'bad' : 'same';
       const total = stock ? ` Com ${fmt(stock)} un: Mercado até 💲${fmt(stock * v)}, Mark 💲${fmt(stock * mark)}.` : '';
       return [cmp, `${{ good: '▲', bad: '▼', same: '=' }[cmp]} Mercado rende 💲${fmt(v)}/un`,
-        `Anúncio mais barato em dollars: 💲${fmt(m.p)} por unidade (${fmt(m.q)} un, ${sellers(m.s)}); menos ${fee} de taxa, rende 💲${fmt(v)}. `
+        `Menor preço observado em dollars: 💲${fmt(m.p)} por unidade (${fmt(m.q)} un, ${sellers(m.s)}); menos ${fee} de taxa, rende 💲${fmt(v)}. `
         + `O Mark paga 💲${fmt(mark)}.${total}`];
     },
     // Pokémon: o mais barato parecido (mesma espécie e raridade, IV ±10); m.want = { iv, label } da linha.
@@ -834,9 +898,12 @@
     }
     const strip = win.querySelector(STRIP);
     if (!note && strip) { note = document.createElement('span'); note.className = 'pb-mks-mkt-age'; strip.prepend(note); }
-    const when = Math.max(market?.at || 0, market?.spAt || 0);  // lista principal ou, sem ela, a de espécies
-    if (note) put(note, when ? `Preços do Mercado: ${ago(Date.now() - when)}` : 'Abra o Mercado uma vez para comparar os preços',
-      `Anúncio mais barato em dollars, da última vez que o Mercado foi aberto neste painel. Nas vendas, já sem a taxa de ${fee}.`);
+    const itemAt = market?.itemAt || 0, pokeAt = Math.max(market?.at || 0, market?.spAt || 0);
+    const ages = [];
+    if (rows.some(([, mode]) => mode !== 'poke')) ages.push(itemAt ? `Itens: ${ago(Date.now() - itemAt)}` : 'Itens: sem preço recente');
+    if (rows.some(([, mode]) => mode === 'poke')) ages.push(pokeAt ? `Pokémon: ${ago(Date.now() - pokeAt)}` : 'Pokémon: sem preço');
+    if (note) put(note, ages.join(' · '),
+      `Menor preço observado em dollars nas respostas do Mercado. Itens vencem em 30 min; abra ou atualize a categoria para renovar. Nas vendas, já sem a taxa de ${fee}.`);
     for (const [row, mode] of rows) {
       const info = row.querySelector('.mks-info');
       const name = row.querySelector('.mks-name')?.textContent;
@@ -862,7 +929,7 @@
         }
         m.want = { iv, label };
       } else m = market.items[norm(name)];
-      if (!m) { put(el, 'Mercado: sem anúncio em dollars', `Nenhum anúncio de ${name} em dollars no Mercado (${ago(Date.now() - (market.at || market.spAt))}).`, 'none'); continue; }
+      if (!m) { put(el, 'Mercado: sem preço recente', `Nenhum preço recente em dollars para ${name}. Abra ou atualize a categoria no Mercado.`, 'none'); continue; }
       const mark = digits(row.querySelector(PRICE)?.textContent) || 0;
       const stock = mode === 'sell' ? digits((row.querySelector('.mks-meta')?.textContent || '').split('×')[0]) || 0 : 0;
       const [cmp, text, title] = TEXT[mode](m, mark, stock);

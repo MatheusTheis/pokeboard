@@ -101,6 +101,34 @@ function shape(v, ind = '') {
   return `${v === null ? 'null' : typeof v} ${v}`;
 }
 
+// Guarda todas as cotações resumidas, sem IDs de personagem, vendedor ou anúncio.
+// O exemplo de resposta acima é cortado em 20 linhas; este resumo permite medir a cobertura real.
+function marketPriceSnapshot(data, at, source) {
+  if (!Array.isArray(data?.listings)) return null;
+  const mine = new Set((data.mine || []).flatMap(l => l.ids || [l.id]));
+  const categories = {};
+  for (const l of data.listings) {
+    if (!l || typeof l !== 'object') continue;
+    const group = categories[l.category || 'Sem categoria'] ||= { listings: 0, gold: 0, cheapest: {} };
+    group.listings++;
+    if (l.kind === 'pokemon' || l.currency !== 'GOLD' || l.offerOnly || !(l.price > 0) || !l.name) continue;
+    if ((l.ids || [l.id]).every(id => mine.has(id))) continue;
+    group.gold++;
+    if (!group.cheapest[l.name] || l.price < group.cheapest[l.name].price) {
+      group.cheapest[l.name] = { price: l.price, quantity: l.quantity || 0 };
+    }
+  }
+  for (const group of Object.values(categories)) group.distinctItems = Object.keys(group.cheapest).length;
+  return {
+    source,
+    capturedAt: new Date(at).toISOString(),
+    listings: data.listings.length,
+    pokemonWindow: data.pkWindow ? { cap: data.pkWindow.cap || 0, more: !!data.pkWindow.more } : null,
+    catalogItems: data.catalog?.items?.length || 0,
+    categories,
+  };
+}
+
 function createRecorder({ views, isGameUrl, log }) {
   const dir = path.join(app.getPath('userData'), 'debug');
   const sub = d => { const p = path.join(dir, d); fs.mkdirSync(p, { recursive: true }); return p; };
@@ -147,6 +175,10 @@ function createRecorder({ views, isGameUrl, log }) {
       try {
         fs.writeFileSync(path.join(sub('api'), `${name}.json`), JSON.stringify(redact(v.data), null, 1));
         fs.writeFileSync(path.join(sub('api'), `${name}.formato.txt`), `${p}\n(conta${i + 1}, ${new Date(v.at).toLocaleString('pt-BR')})\n\n${shape(v.data)}\n`);
+        if (p === '/api/game/market' || p.startsWith('/api/game/market?category=')) {
+          const summary = marketPriceSnapshot(v.data, v.at, p);
+          if (summary) fs.writeFileSync(path.join(sub('api'), `${name}.precos.json`), JSON.stringify(summary, null, 1));
+        }
       } catch (err) { log(`[gravador] falha ao salvar ${p}: ${err.message}`); }
     }
   }
