@@ -73,10 +73,32 @@ RETRO .mochila-bolso-palco { background-color: #12161E; }
 RETRO .mk-pal-palco { background: radial-gradient(ellipse 80% 70% at 50% 0, color-mix(in srgb, var(--pal-cor) 20%, transparent), transparent 72%), #12161E; }
 RETRO .mk-pal .mk-tem { background: #12161ED9; }
 RETRO .cm-folha { background: #05070AD9; }
+RETRO #hud-log > div { background-color: #12161EE0; }
+RETRO .pvp-mini-palco { background: #12161E; }
+RETRO .gbk-campo { background: #05070A; }
+RETRO .onl-mundo { --mapa-mar: #12161E; --mapa-terra: #3B4662; }
+RETRO.recompensa:not(.rc-lendaria, .rc-ovo-shiny) { background: #05070AD9; }
+RETRO .tutorial-spot { box-shadow: 0 0 0 9999px #05070ADB; }
 
 /* ---------- peças que sumiam no escuro ---------- */
-RETRO .cfg-toggle:not(.on)::after { background: #66769A; }
+RETRO :is(.cfg-toggle:not(.on), .pvp-auto input:not(:checked))::after { background: #66769A; }
+RETRO .cm-retencao-aviso b { color: #FFE27A; }
+RETRO.rodape-fan a { color: #FFB3AB; }
 RETRO .amigo-status:not(.on) { background: #66769A; }
+
+/* Rolagem: o jogo a pinta com a cor da borda, que aqui é quase preta. Chat e emojis têm a deles. */
+RETRO, RETRO :not(.chat-msgs, .chat-emojis, .chat-opcoes), RETRO(fundo) > #app .col { scrollbar-color: #66769A transparent; }
+
+/* ---------- celular ----------
+   A gaveta guarda outras telas (Equipe, Chat, Automações). Ela não entra na lista de telas: as variáveis passariam para
+   dentro delas, mesmo desligadas. Por isso leva cor fixa. */
+RETRO(celular) ~ .m-gaveta {
+  background: #1C2230;
+  box-shadow: inset 0 0 0 2px #05070A, inset 0 0 0 4px #66769A, inset 0 0 0 6px #1C2230;
+  corner-shape: square;
+}
+RETRO(celular) ~ .m-gaveta :is(.m-gaveta-corpo, .m-pane) { scrollbar-color: #66769A transparent; }
+RETRO(celular) ~ .m-gaveta > .m-alca i { background: #66769A; box-shadow: none; corner-shape: square; }
 
 /* Pixel honesto: todo canto arredondado vira canto reto, sem mudar o tamanho de nada. */
 RETRO, RETRO *, RETRO *::before, RETRO *::after { corner-shape: square; }
@@ -92,7 +114,7 @@ RETRO(fundo) {
    O jogo escreve quase tudo entre 9 e 13 px, pequeno demais para a fonte de pixel. Ela entra só nos títulos e no menu do topo,
    em nada mais: abaixo de 15 px, ou em peso alto, o C dela parece O. O resto fica na fonte do jogo, feita para esse tamanho. */
 RETRO :is(.modal-topo h2, .painel-cab h3, .modal-corpo > h3) { font-family: var(--pb-body); letter-spacing: 0; }
-RETRO(menu) button { font: 400 15px/1.1 var(--pb-body); }
+RETRO(menu) button { font: 400 8px/1.4 var(--pb-pixel); letter-spacing: 0; }
 
 /* ---------- molduras: borda de pixel e sombra dura no lugar do relevo e do brilho ---------- */
 RETRO.painel, RETRO.menu-topo, RETRO.palco-moldura {
@@ -114,6 +136,7 @@ RETRO .modal-topo {
   box-shadow: inset 0 -4px 0 0 #8A1117;
 }
 RETRO .modal-topo h2 { color: #FFF; font-size: 20px; font-weight: 400; text-shadow: 2px 2px 0 #8A1117; }
+html.mobile RETRO .modal-topo h2 { font: 400 11px/1.4 var(--pb-pixel); }
 RETRO .modal-topo .modal-titulo-ico { filter: none; }
 RETRO .modal-topo button {
   background: #1C2230;

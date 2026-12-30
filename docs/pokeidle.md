@@ -50,7 +50,7 @@ Consequência: o Chromium guarda o zoom por site e por sessão, então **o zoom 
 
 ## Visual retrô
 
-O jogo pinta quase tudo com variáveis CSS de `:root`. `retro.css` troca essas variáveis dentro de cada tela, então desligar uma tela devolve o visual original só dela. São 57 telas em `telas.json`: 9 partes fixas, 35 janelas do menu e 13 grupos de outras janelas; o que o jogo criar depois cai em "Outras janelas".
+O jogo pinta quase tudo com variáveis CSS de `:root`. `retro.css` troca essas variáveis dentro de cada tela, então desligar uma tela devolve o visual original só dela. São 58 telas em `telas.json`: 10 partes fixas, 35 janelas do menu e 13 grupos de outras janelas; o que o jogo criar depois cai em "Outras janelas".
 
 - **Retrô** na barra liga e desliga em todas as contas. O **◧** no cabeçalho da conta abre o menu por conta e por tela, com a janela aberta no topo.
 - Só CSS e fontes entram no jogo. Nada muda no HTML, nos scripts nem nas mensagens.

@@ -8,7 +8,8 @@
     ["painel-auto","Painel Automações","#p-auto"],
     ["chat","Chat","#p-chat"],
     ["login","Entrada e login","#portal"],
-    ["rodape","Barra de idiomas e rodapé",".idiomas, .rodape-fan, #versao, .ck-faixa"]
+    ["rodape","Barra de idiomas e rodapé",".idiomas, .rodape-fan, #versao, .ck-faixa"],
+    ["celular","Barras da tela de celular","#m-topo, #m-nav"]
   ],
   "Janelas do menu": [
     ["mapa","Mapa","#modal .modal-caixa[data-modal=\"mapa\"]"],
