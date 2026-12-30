@@ -4,6 +4,7 @@ const path = require('path');
 const zlib = require('zlib');
 const fs = require('fs');
 const { createRecorder } = require('./recorder');
+const { createPokeidle } = require('./pokeidle/area');
 
 // Pasta de dados fixa em %APPDATA%\poke-board (logins, board.json, sessões salvas). Sem isto, o Electron usaria
 // o productName ("PokeBoard") e os logins sumiriam ao trocar de nome ou rodar empacotado. --user-data-dir
@@ -249,6 +250,7 @@ function computeCells() {
 const autoZoom = c => Math.min(1, c.w / GAME_MIN_W, (c.h - CELL_HEADER_H) / GAME_MIN_H);
 const zoomFor = (i, c) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(autoZoom(c) * state.zoomAdjust[slotAt(i)] / ZOOM_STEP) * ZOOM_STEP));
 const lastCells = [];
+let idleHidden = false;  // outra área aberta (Pokeidle.io): as contas do Idle World seguem no jogo, sem desenhar
 
 function applyZoom(i) {
   const wc = views[i]?.webContents, c = lastCells[i];
@@ -267,7 +269,7 @@ function layout() {
     c.zoom = c.visible ? zoomFor(i, c) : (lastCells[i]?.zoom ?? 1);
     c.autoZoom = state.zoomAdjust[c.slot] === 1;
     lastCells[i] = c;
-    views[i].setVisible(c.visible);
+    views[i].setVisible(c.visible && !idleHidden);
     if (c.visible) { views[i].setBounds({ x: c.x, y: c.y + CELL_HEADER_H, width: c.w, height: Math.max(0, c.h - CELL_HEADER_H) }); applyZoom(i); }
   });
   win.webContents.send('pb:layout', { cells, state: { ...state, accountCount: views.length } });
@@ -750,7 +752,7 @@ ipcMain.on('pb:bag-full', (e, info) => {
     icon: ICON_PATH,
   });
   bagNotices.add(n);
-  n.on('click', () => { showWindow(); views[indexOfSlot(slot)]?.webContents.focus(); });
+  n.on('click', () => { showWindow(); if (idleHidden) showArea('idle'); views[indexOfSlot(slot)]?.webContents.focus(); });
   n.on('close', () => bagNotices.delete(n));
   n.show();
 });
@@ -786,6 +788,7 @@ ipcMain.on('pb:invasion', (e, info) => {
   invasionNotices.add(n);
   n.on('click', () => {
     showWindow();
+    if (idleHidden) showArea('idle');
     const i = indexOfSlot(slot);
     if (!views[i]) return;
     if (state.layout === 'focus' && state.focus !== i) { state.focus = i; saveState(); layout(); }
@@ -794,6 +797,22 @@ ipcMain.on('pb:invasion', (e, info) => {
   n.on('close', () => invasionNotices.delete(n));
   n.show();
 });
+// ---------- áreas: Poke Idle World (este arquivo) e Pokeidle.io (pokeidle/area.js) ----------
+// Cada área só abre as contas dela na primeira vez que você entra; depois, trocar de área não recarrega nada e as
+// contas da outra continuam no jogo. Ao abrir, o PokeBoard volta para a última área usada.
+let pokeidle = null, idleOpened = false;
+function showArea(name) {
+  const other = name === 'pokeidle';
+  idleHidden = other;
+  if (!other && !idleOpened) {
+    idleOpened = true;
+    for (const slot of state.accountSlots) views.push(createView(slot));
+  }
+  pokeidle.setActive(other);
+  layout();
+  if (!other) views[routeAccount()]?.webContents.focus();
+}
+ipcMain.on('pb:show-area', (e, name) => { if (e.sender === win?.webContents) showArea(name === 'pokeidle' ? 'pokeidle' : 'idle'); });
 ipcMain.on('pb:reload', (_, i) => views[i]?.webContents.reload());
 ipcMain.on('pb:reload-all', () => views.forEach(v => v.webContents.reload()));
 // Visual PokeBoard ↔ design original do jogo: troca o CSS dos painéis na hora, sem recarregar o jogo.
@@ -1038,12 +1057,12 @@ app.whenReady().then(() => {
     }
   });
   if (state.focus >= state.accountCount) state.focus = 0;
-  for (const slot of state.accountSlots) views.push(createView(slot));
+  pokeidle = createPokeidle({ win, icon: ICON_PATH, showWindow, showArea });
   // 'resize' nem sempre dispara ao maximizar ou entrar em tela cheia.
-  for (const ev of ['resize', 'maximize', 'unmaximize', 'restore', 'enter-full-screen', 'leave-full-screen']) win.on(ev, layout);
+  for (const ev of ['resize', 'maximize', 'unmaximize', 'restore', 'enter-full-screen', 'leave-full-screen']) win.on(ev, () => { layout(); pokeidle.layout(); });
   win.webContents.on('did-finish-load', layout);
   win.webContents.on('before-input-event', handleShortcut);
-  layout();
+  showArea(pokeidle.startActive ? 'pokeidle' : 'idle');
   watchTheme();
   setInterval(sendMetrics, METRICS_MS);
   if (process.env.PB_RECORD) recorder = createRecorder({ views, isGameUrl, log: m => console.log(m) });

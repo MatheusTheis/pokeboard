@@ -1,0 +1,12 @@
+/* Só o que a área Pokeidle.io tem a mais que shell.css. */
+.alert { max-width: 420px; overflow: hidden; text-overflow: ellipsis; color: var(--pb-pika-yellow); font: 600 13px/18px var(--pb-font-body); white-space: nowrap; }
+.alert:empty { display: none; }
+.acc.needs-you { box-shadow: 0 0 0 2px var(--pb-pika-yellow), 3px 3px 0 0 var(--pb-shadow-ink); }
+.acc.needs-you .key { color: var(--pb-pika-yellow); }
+.cell-head.is-main { background: var(--pb-surface-raised); }
+.cell-head .name { flex: 0 1 auto; }
+.cell-head .where { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--pb-ink-muted); font-size: 13px; }
+.cell-head .where.needs-you { color: var(--pb-pika-yellow); }
+.ico[aria-pressed="true"] { color: var(--pb-ink); }
+/* Aparece enquanto o jogo não desenha nada por cima. */
+.cell-wait { position: fixed; display: grid; place-items: center; color: var(--pb-ink-muted); background: var(--pb-screen); }

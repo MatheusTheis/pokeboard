@@ -24,3 +24,4 @@ jobs:
       - run: node scripts/test-activity.js
       - run: node scripts/test-prestige-auto.js
       - run: node scripts/test-auto-ball.js
+      - run: node scripts/test-pokeidle.js

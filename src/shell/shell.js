@@ -166,6 +166,7 @@ board.onLayout(data => {
 board.getState().then(s => { current = s; renderAccounts(s); });
 document.querySelectorAll('[data-layout]').forEach(b => b.onclick = () => board.setLayout(b.dataset.layout));
 $('#btnAddAccount').onclick = () => board.addAccount();
+$('#btnPokeidle').onclick = () => board.showArea('pokeidle');
 $('#btnReloadAll').onclick = () => board.reloadAll();
 $('#btnSkin').onclick = () => board.setSkin(current?.skin === false);
 $('#btnIv').onclick = () => board.openIv();

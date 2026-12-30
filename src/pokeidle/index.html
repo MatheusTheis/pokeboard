@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="noite">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com">
+<title>PokeBoard · Pokeidle.io</title>
+<link rel="stylesheet" href="../ui/tokens.css">
+<link rel="stylesheet" href="../ui/retro.css">
+<link rel="stylesheet" href="../shell/shell.css">
+<link rel="stylesheet" href="pokeidle.css">
+</head>
+<body>
+  <header class="topbar">
+    <span class="pr-lens" aria-hidden="true"></span>
+    <span class="pr-leds" aria-hidden="true"><i class="pr-led pr-led--red"></i><i class="pr-led pr-led--yellow"></i><i class="pr-led pr-led--green"></i></span>
+    <h1 class="brand">PokeBoard</h1>
+    <div class="seg" role="group" aria-label="Jogo">
+      <button data-do="area" class="pr-btn pr-btn--secondary" aria-pressed="false" title="Ir para o Poke Idle World. As contas daqui continuam jogando.">Idle World</button>
+      <button class="pr-btn pr-btn--secondary" aria-pressed="true" title="Você está no Pokeidle.io">Pokeidle.io</button>
+    </div>
+    <nav id="accounts" class="accounts" aria-label="Contas (duplo clique renomeia)"></nav>
+    <button id="add" data-do="add" class="pr-btn pr-btn--secondary">+ Conta</button>
+    <div class="seg" role="group" aria-label="Layout">
+      <button data-layout="grid" class="pr-btn pr-btn--secondary" title="Tela dividida (Ctrl+0)">Grade</button>
+      <button data-layout="focus" class="pr-btn pr-btn--secondary" title="Uma conta grande (Ctrl+1, Ctrl+2…). As outras seguem caçando no Modo Economia do jogo.">Foco</button>
+    </div>
+    <span class="spacer"></span>
+    <span id="alert" class="alert" role="status"></span>
+    <span id="ram" class="ram" title="Memória em uso: GPU e total do PokeBoard (os dois jogos)"></span>
+    <button id="visual" data-do="visual" class="pr-btn pr-btn--secondary"></button>
+    <button id="economy" data-do="economy" class="pr-btn pr-btn--secondary" aria-pressed="false">Economia</button>
+    <button data-do="reloadAll" class="pr-btn pr-btn--secondary pr-btn--icon" title="Recarregar todas as contas" aria-label="Recarregar todas as contas">↻</button>
+    <button class="pr-btn pr-btn--secondary pr-btn--icon" aria-label="Atalhos"
+      title="Atalhos: Ctrl+1/2… amplia uma conta · Ctrl+0 volta à grade · Ctrl+roda do mouse ou Ctrl+= / Ctrl+- muda o zoom (vale para todas) · duplo clique no nome da conta renomeia (vazio volta ao nick) · botão direito na conta abre o menu">?</button>
+  </header>
+  <div id="cells"></div>
+  <script src="shell.js"></script>
+</body>
+</html>

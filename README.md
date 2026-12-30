@@ -102,6 +102,18 @@ Fechar a janela (X) não fecha o PokeBoard: ele fica na bandeja do Windows, pert
 | `Alt+P` | Abre e fecha a Pokédex+ |
 | Duplo clique no nome da conta | Renomeia |
 
+### Pokeidle.io
+
+Os botões **Idle World** e **Pokeidle.io**, no começo da barra vermelha, trocam de jogo. O [pokeidle.io](https://pokeidle.io/app) abre em até 4 contas, com Grade, Foco e os mesmos atalhos. Trocar não recarrega nada: as contas do outro jogo continuam abertas. Ao abrir, o PokeBoard volta para o último jogo usado e só carrega as contas dele; as do outro abrem quando você entra lá.
+
+- **Cabeçalho de cada conta:** nick, nível, lugar e situação. Se o jogo pedir verificação, tiver um aviso ou a conta cair, ela fica amarela e, se você não estiver olhando, sai uma notificação do Windows.
+- **Tela: auto / PC / celular:** qual tela do jogo aparece nos painéis. Na automática, painel pequeno usa a de celular.
+- **Economia:** só a conta em que você clicou por último desenha o mapa; as outras caçam no Modo Economia do próprio jogo. No Foco isso já vale para as escondidas.
+- **♪:** o som fica só na conta principal; o botão muda isso em cada conta.
+- O zoom vale para todas as contas juntas.
+
+Nada é automatizado nesse jogo: os termos dele proíbem programas de fora que joguem ou mandem comandos. Se as contas são suas, vincule-as (botão direito na conta → **Vincular contas**). Detalhes e próximas etapas em [docs/pokeidle.md](docs/pokeidle.md).
+
 ### Visual PokeBoard ou original
 
 O botão **Original**, na barra vermelha ao lado do ↻, mostra o jogo com o design dele: desliga o visual PokeBoard e os controles nossos dentro do jogo (✎, Mercado · Mark, ▴/▾, filtros do mapa e do mercado, Máx da Loja do Mark, extras da Pokédex, ficha). Clique de novo para voltar. A troca é na hora, sem recarregar o jogo, e fica salva. O board (contas, zoom, login), a ordem da barra de telas, o seu `theme.css` e a Pokédex+ continuam.
@@ -169,6 +181,7 @@ src/main.js                 janela, painéis por conta, layout, zoom, CSS dos pa
 src/preload-shell.js        ponte entre a interface do board e o main
 src/preload-game.js         roda em cada painel: login salvo, preferências e injeção dos scripts
 src/shell/                  interface do board (barra vermelha e cabeçalhos dos painéis)
+src/pokeidle/               área do Pokeidle.io (docs/pokeidle.md)
 src/ui/tokens.css           cores, fontes e medidas do design system (prefixo --pb-)
 src/ui/retro.css            componentes .pr-* (botão, lente, LEDs, campo)
 src/inject/hook.js          observa (só leitura) as respostas JSON do jogo

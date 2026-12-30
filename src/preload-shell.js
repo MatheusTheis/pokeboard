@@ -1,6 +1,7 @@
 // Ponte entre a interface do board (shell) e o processo principal.
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('board', {
+  showArea: name => ipcRenderer.send('pb:show-area', name),  // 'pokeidle' = área do Pokeidle.io
   getState: () => ipcRenderer.invoke('pb:get-state'),
   onLayout: cb => ipcRenderer.on('pb:layout', (_, data) => cb(data)),
   setLayout: l => ipcRenderer.send('pb:set-layout', l),
