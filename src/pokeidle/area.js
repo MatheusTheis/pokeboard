@@ -18,6 +18,10 @@ const GAME_URL = process.env.PB_POKEIDLE_URL || 'https://pokeidle.io/app';
 const ORIGIN = new URL(GAME_URL).origin;
 const PARTITION = 'persist:pokeidle';
 const TOPBAR_H = 44, CELL_HEADER_H = 24, GAP = 4;  // iguais às de shell.css
+// PokeBoard Lite (desktop/) pronto nesta pasta e os dados dele. Com o jogo falso dos testes, só vale com PB_DATA_DIR.
+const LITE_EXE = path.join(__dirname, '..', '..', 'desktop', 'PokeBoard Lite.exe');
+const LITE_DATA = process.env.PB_DATA_DIR
+  || (!process.env.PB_POKEIDLE_URL && process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, 'PokeBoard Lite') : '');
 const LOOK_MS = 2500;
 const OPEN_MAX_MS = 8000, OPEN_GAP_MS = 700;       // uma conta por vez, como o Multi do jogo
 const RETRY_MS = 20e3, RETRY_MAX_MS = 5 * 60e3;
@@ -392,15 +396,45 @@ function createPokeidle({ win, icon, showWindow, showArea }) {
     e.preventDefault();
   }
 
+  // ---------- contas que entraram pelo PokeBoard Lite ----------
+  let asked = false, asking = false;
+  function liteAccounts() {
+    if (!LITE_DATA || !fs.existsSync(LITE_EXE)) return [];
+    try { return S.onlyInLite(state, JSON.parse(fs.readFileSync(path.join(LITE_DATA, 'pokeidle.json'), 'utf8'))); } catch { return []; }
+  }
+  async function offerLite(names) {
+    asked = asking = true;
+    const { response } = await dialog.showMessageBox(win, {
+      type: 'question', title: 'Pokeidle.io', message: 'Seus logins estão no PokeBoard Lite',
+      detail: `${names.join(' e ')}: ${names.length > 1 ? 'contas que entraram' : 'conta que entrou'} pelo PokeBoard Lite, que guarda o login separado deste app.\n\n`
+        + 'Abra o Lite para continuar sem fazer login de novo. A mesma conta aberta nos dois apps se derruba.',
+      buttons: ['Entrar por aqui', 'Abrir o PokeBoard Lite'], defaultId: 1, cancelId: 0, noLink: true,
+    }).catch(() => ({ response: 0 }));
+    asking = false;
+    if (win.isDestroyed()) return;
+    if (response === 1) {
+      const error = await shell.openPath(LITE_EXE);
+      if (!error) { showArea('idle'); return; }
+      console.error('[Pokeidle] PokeBoard Lite', error);
+    }
+    if (visible) show();
+  }
+  function show() {
+    open();
+    layout();
+    panels.get(state.main)?.view.webContents.focus();
+  }
+
   return {
     startActive,
     layout,
     setActive(on) {
-      if (on) open();
       visible = on;
       if (state.active !== on) { state.active = on; save(); }
-      layout();
-      if (on) panels.get(state.main)?.view.webContents.focus();
+      if (!on) { layout(); return; }
+      if (asking) return;
+      const names = opened || asked ? [] : liteAccounts();
+      if (names.length) offerLite(names); else show();
     },
   };
 }

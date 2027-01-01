@@ -97,4 +97,12 @@ function repeated(summaries) {
   return null;
 }
 
-module.exports = { MAX_ACCOUNTS, VISUALS, ATTENTION, cleanState, cells, fit, stepAdjust, isRetro, toggled, hasSound, inEconomy, cleanSummary, repeated };
+// O PokeBoard Lite guarda o login dele à parte. Quem só entrou por lá veria aqui a tela de login, como se tivesse perdido
+// as contas. Devolve os nomes das contas do Lite quando nenhuma conta entrou por aqui ainda.
+function onlyInLite(state, lite) {
+  if (state.nicks.some(Boolean)) return [];
+  const l = cleanState(lite);
+  return l.slots.filter(slot => l.nicks[slot]).map(slot => l.names[slot] || l.nicks[slot]);
+}
+
+module.exports = { onlyInLite, MAX_ACCOUNTS, VISUALS, ATTENTION, cleanState, cells, fit, stepAdjust, isRetro, toggled, hasSound, inEconomy, cleanSummary, repeated };

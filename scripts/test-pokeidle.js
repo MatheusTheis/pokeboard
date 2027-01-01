@@ -45,6 +45,12 @@ assert.equal(ok.nick, 'Ash'); assert.equal(ok.level, 12); assert.equal(ok.where.
 const at = (phase, nick) => ({ phase, nick });
 assert.deepEqual(S.repeated([[0, at('jogando', 'Ash')], [1, null], [3, at('tomada', 'ash')]]), [0, 3]);
 assert.equal(S.repeated([[0, at('login', 'Ash')], [1, at('jogando', 'Ash')]]), null);
+
+// quem só entrou pelo PokeBoard Lite é avisado, em vez de dar com a tela de login
+const none = S.cleanState(null), lite = { slots: [0, 1], nicks: ['Ash', 'Misty', 'Brock'], names: ['', 'Água'] };
+assert.deepEqual(S.onlyInLite(none, lite), ['Ash', 'Água']);
+assert.deepEqual(S.onlyInLite(S.cleanState({ nicks: ['', 'Gary'] }), lite), [], 'já entrou por aqui: não pergunta');
+for (const empty of [null, 'x', { slots: [0, 1] }]) assert.deepEqual(S.onlyInLite(none, empty), []);
 console.log('ok área Pokeidle.io: estado, telas, encaixe, som, economia e situação');
 
 // ---------- visual retrô ----------

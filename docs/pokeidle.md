@@ -65,7 +65,7 @@ O jogo pinta quase tudo com variáveis CSS de `:root`. `retro.css` troca essas v
 - **Bandeja:** fechar a janela deixa as contas caçando; Sair fica no menu do ícone. Abrir de novo traz a janela que já existe.
 - **Um processo para todas as contas:** é o que mais economiza. Se as contas engasgarem juntas, desligue no menu da bandeja e reabra.
 - **Escondida:** a conta fora da tela recebe o Modo Economia do jogo e o navegador devolve ao Windows a memória parada. Ela nunca é suspensa, porque isso pararia a caça.
-- Dados em `%LOCALAPPDATA%\PokeBoard Lite`. O login é separado do outro app: a mesma conta aberta nos dois faz uma conexão derrubar a outra.
+- Dados em `%LOCALAPPDATA%\PokeBoard Lite`. O login é separado do outro app: a mesma conta aberta nos dois faz uma conexão derrubar a outra. Quem só entrou pelo Lite e abre o Pokeidle.io no PokeBoard recebe o aviso com o botão que abre o Lite. `npm run shortcut` cria o atalho dos dois (`-- --lite`, só o do Lite).
 
 Memória privada medida com 4 contas no jogo falso, tela de PC, janela de 1400×840 (30/12/2026). No jogo real os números mudam:
 
